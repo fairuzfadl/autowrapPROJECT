@@ -1,0 +1,19 @@
+# Root repo: dokumen (docs/) + aplikasi Laravel (autowrap/).
+# Aturan khusus Laravel lainnya ada di autowrap/.gitignore.
+
+# Aplikasi Laravel
+autowrap/vendor/
+autowrap/node_modules/
+autowrap/.env
+autowrap/.env.*
+!autowrap/.env.example
+autowrap/storage/*.key
+
+# Pengaturan lokal Claude Code
+.claude/settings.local.json
+
+# Sampah OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
