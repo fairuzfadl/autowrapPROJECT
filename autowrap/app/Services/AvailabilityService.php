@@ -10,6 +10,7 @@ use App\Support\BusinessSettings;
 use App\Support\TimeHelper;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 use InvalidArgumentException;
 
 /**
@@ -29,12 +30,16 @@ class AvailabilityService
      * Jam yang membuat layanan selesai melewati jam tutup TIDAK ditampilkan (FR-02.3, TC-02).
      * Tanggal di masa lalu, lebih dari max_advance_days, atau hari tutup mengembalikan [].
      *
+     * $excludeBookingId: abaikan slot milik pesanan itu (untuk mengubah jam pesanan yang sudah ada,
+     * agar slotnya sendiri tidak dihitung "Penuh").
+     *
      * @return list<array{time: string, start_at: string, end_at: string, status: string, available: bool, is_past: bool}>
      */
     public function getAvailableSlots(
         int|Service $service,
         CarSize|string $carSize,
         CarbonInterface|string $date,
+        ?int $excludeBookingId = null,
     ): array {
         $serviceModel = $this->resolveService($service);
         $this->resolveCarSize($carSize);
@@ -71,6 +76,7 @@ class AvailabilityService
                 ->whereIn('work_area_id', $activeAreaIds)
                 ->where('slot_start', '>=', $openAt->format('Y-m-d H:i:s'))
                 ->where('slot_start', '<', $closeAt->format('Y-m-d H:i:s'))
+                ->when($excludeBookingId !== null, fn ($q) => $q->where('booking_id', '!=', $excludeBookingId))
                 ->get(['work_area_id', 'slot_start']);
 
             foreach ($rows as $row) {
@@ -124,9 +130,24 @@ class AvailabilityService
         CarbonInterface $endAt,
         ?int $excludeBookingId = null,
     ): ?WorkArea {
+        return $this->freeAreas($startAt, $endAt, $excludeBookingId)->first();
+    }
+
+    /**
+     * Semua area kerja aktif (urut ID) yang seluruh slot pada [$startAt, $endAt) kosong.
+     * Opsional mengecualikan slot milik $excludeBookingId. Dipakai untuk memilih area saat
+     * jadwal diubah (area semula diutamakan) dan untuk menawarkan pilihan "Pindah area".
+     *
+     * @return Collection<int, WorkArea>
+     */
+    public function freeAreas(
+        CarbonInterface $startAt,
+        CarbonInterface $endAt,
+        ?int $excludeBookingId = null,
+    ): Collection {
         $slots = TimeHelper::slotsBetween($startAt, $endAt);
         if ($slots === []) {
-            return null;
+            return new Collection;
         }
 
         $slotStrings = array_map(
@@ -140,7 +161,7 @@ class AvailabilityService
             ->get();
 
         if ($activeAreas->isEmpty()) {
-            return null;
+            return $activeAreas;
         }
 
         $busyAreaIds = BookingSlot::query()
@@ -153,17 +174,14 @@ class AvailabilityService
 
         $busyLookup = array_flip($busyAreaIds);
 
-        foreach ($activeAreas as $area) {
-            if (! isset($busyLookup[$area->id])) {
-                return $area;
-            }
-        }
-
-        return null;
+        return $activeAreas
+            ->reject(fn (WorkArea $area): bool => isset($busyLookup[$area->id]))
+            ->values();
     }
 
     /**
      * Kembalikan hingga $n jam kosong terdekat pada tanggal yang sama dengan $wantedStart (SDD 3.8, FR-03.2).
+     * $excludeBookingId: abaikan slot milik pesanan itu (saran jam saat mengubah jadwal pesanan).
      *
      * @return list<array{time: string, start_at: string, end_at: string, status: string, available: bool, is_past: bool}>
      */
@@ -172,13 +190,14 @@ class AvailabilityService
         CarSize|string $carSize,
         CarbonInterface|string $wantedStart,
         int $n = 3,
+        ?int $excludeBookingId = null,
     ): array {
         $wanted = $wantedStart instanceof CarbonInterface
             ? CarbonImmutable::instance($wantedStart)->setTimezone(TimeHelper::TIMEZONE)
             : CarbonImmutable::parse($wantedStart, TimeHelper::TIMEZONE);
 
         $available = array_values(array_filter(
-            $this->getAvailableSlots($service, $carSize, $wanted),
+            $this->getAvailableSlots($service, $carSize, $wanted, $excludeBookingId),
             static fn (array $slot): bool => $slot['available'],
         ));
 

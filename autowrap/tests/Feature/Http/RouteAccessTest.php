@@ -1,0 +1,98 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+use Tests\Feature\Http\Support\HttpScenario;
+use Tests\Feature\Services\Support\Scenario;
+
+/*
+|--------------------------------------------------------------------------
+| Akses rute sprint S2 (FR-22)
+|--------------------------------------------------------------------------
+|
+| Setiap rute staf dicoba sebagai tamu (ke /login) dan sebagai tiap peran (403 bila bukan haknya).
+| Tabel rutenya (HttpScenario::staffRoutes) dicocokkan dengan middleware `role:` yang terdaftar,
+| sehingga rute baru yang lupa dimasukkan ke tabel membuat tes ini gagal.
+|
+*/
+
+beforeEach(function () {
+    $this->withoutVite();
+    Storage::fake('local');
+    $this->travelTo(jakarta(HttpScenario::NOW));
+    Scenario::businessHours();
+
+    $this->technician = Scenario::teknisi();
+    $this->booking = HttpScenario::booking('2026-12-07 10:00', technician: $this->technician);
+    $this->photo = HttpScenario::photo($this->booking);
+});
+
+dataset('rute staf', function () {
+    foreach (HttpScenario::staffRoutes() as $name => [$method]) {
+        yield $name => [$name, $method];
+    }
+});
+
+dataset('akses rute', function () {
+    foreach (HttpScenario::staffRoutes() as $name => [$method, $allowed]) {
+        foreach (HttpScenario::ROLES as $role) {
+            yield "$name oleh $role" => [$name, $method, $role, in_array($role, $allowed, true)];
+        }
+    }
+});
+
+it('mengarahkan tamu ke /login pada setiap rute staf', function (string $name, string $method) {
+    $this->{$method}(HttpScenario::url($name, $this->booking, $this->photo))->assertRedirect('/login');
+})->with('rute staf');
+
+it('hanya peran yang berhak yang lolos: peran lain mendapat 403', function (string $name, string $method, string $role, bool $allowed) {
+    $actor = $role === 'teknisi' ? $this->technician : User::factory()->{$role}()->create();
+
+    $response = $this->actingAs($actor)->{$method}(HttpScenario::url($name, $this->booking, $this->photo));
+
+    if ($allowed) {
+        expect($response->getStatusCode())->toBeLessThan(500)->not->toBeIn([401, 403, 404, 419]);
+    } else {
+        $response->assertForbidden();
+    }
+})->with('akses rute');
+
+it('tabel rute uji sama dengan rute berperan yang terdaftar, termasuk perannya', function () {
+    $registered = collect(Route::getRoutes()->getRoutes())
+        ->map(function ($route): ?array {
+            $middleware = collect($route->gatherMiddleware())
+                ->first(fn ($item): bool => is_string($item) && str_starts_with($item, 'role:'));
+
+            if ($middleware === null) {
+                return null;
+            }
+
+            $roles = explode(',', substr($middleware, 5));
+            sort($roles);
+
+            return ['name' => $route->getName(), 'roles' => $roles];
+        })
+        ->filter()
+        ->sortBy('name')
+        ->mapWithKeys(fn (array $route): array => [$route['name'] => $route['roles']])
+        ->all();
+
+    $expected = collect(HttpScenario::staffRoutes())
+        ->map(function (array $route): array {
+            $roles = $route[1];
+            sort($roles);
+
+            return $roles;
+        })
+        ->sortKeys()
+        ->all();
+
+    expect($registered)->toBe($expected);
+});
+
+it('rute publik status tidak meminta masuk', function () {
+    $this->get(HttpScenario::url('status.show', $this->booking))->assertOk();
+    $this->getJson(HttpScenario::url('status.data', $this->booking))->assertOk();
+    $this->get(route('status.foto', [$this->booking->tracking_token, $this->photo->id], false))->assertOk();
+});

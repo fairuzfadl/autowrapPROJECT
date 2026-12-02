@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Booking;
 use App\Models\Service;
 use App\Support\BusinessSettings;
 use Illuminate\View\View;
 
 /**
- * M2 Halaman Publik: S1 Beranda versi R1 (FR-23.1) dan tautan status awal.
+ * M2 Halaman Publik: S1 Beranda versi R1 (FR-23.1). Status pelanggan (S4) ada di StatusController.
  */
 class PublicController extends Controller
 {
@@ -44,23 +43,6 @@ class PublicController extends Controller
             'openTime' => $this->settings->openTime(),
             'closeTime' => $this->settings->closeTime(),
             'address' => $this->settings->address(),
-            'whatsapp' => $this->settings->whatsapp(),
-        ]);
-    }
-
-    /**
-     * Penanda sementara S4 Status Pengerjaan (implementasi penuh di S2 T-213)
-     * agar tautan dari S3 Konfirmasi berfungsi.
-     */
-    public function status(string $trackingToken): View
-    {
-        $booking = Booking::query()
-            ->where('tracking_token', $trackingToken)
-            ->with(['service', 'vehicle', 'workArea'])
-            ->first();
-
-        return view('public.status-placeholder', [
-            'booking' => $booking,
             'whatsapp' => $this->settings->whatsapp(),
         ]);
     }

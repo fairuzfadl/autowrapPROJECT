@@ -103,5 +103,5 @@ it('menampilkan nama pengguna dan tombol keluar di halaman awal', function () {
         ->get('/kasir/antrean')
         ->assertSee('Sari Uji')
         ->assertSee('action="/logout"', false)
-        ->assertSee('Layar ini akan dibuat di sprint berikutnya.');
+        ->assertSee('Antrean hari ini');
 });

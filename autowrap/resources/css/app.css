@@ -175,4 +175,47 @@
             max-height: none;
         }
     }
+
+    /*
+     * Progressive enhancement. [data-js-only] controls (⋯ menu, quick picks, "Tugaskan" buttons) need Alpine and are hidden
+     * when scripting is off; [data-nojs-only] fallbacks (plain links and "Unggah" buttons) are hidden when it is on.
+     * A dialog[data-nojs-show] is shown inline as a page section without scripting, so reschedule, move area, assign
+     * and cancel still work as ordinary forms.
+     */
+    @media (scripting: none) {
+        [data-js-only] {
+            display: none !important;
+        }
+
+        dialog[data-nojs-show] {
+            display: block;
+            position: static;
+            margin: 1rem 0 0;
+            width: 100%;
+            max-width: 100%;
+            height: auto;
+            max-height: none;
+            animation: none;
+        }
+
+        dialog[data-nojs-show] button[aria-label='Tutup'] {
+            display: none;
+        }
+    }
+
+    @media (scripting: enabled) {
+        [data-nojs-only] {
+            display: none !important;
+        }
+    }
+
+    /* S6 summary filter: the row list stays server-rendered, the filter only hides non-matching rows. */
+    [data-filter='menunggu'] [data-row]:not([data-stage='menunggu']),
+    [data-filter='dikerjakan'] [data-row]:not([data-stage='dikerjakan']),
+    [data-filter='qc'] [data-row]:not([data-stage='qc']),
+    [data-filter='selesai'] [data-row]:not([data-stage='selesai']),
+    [data-filter='diambil'] [data-row]:not([data-stage='diambil']),
+    [data-filter='late'] [data-row]:not([data-late='1']) {
+        display: none;
+    }
 }

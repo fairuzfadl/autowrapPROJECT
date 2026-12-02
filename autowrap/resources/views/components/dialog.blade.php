@@ -4,6 +4,8 @@
   Props:
     name   string  required; unique id, also the event payload
     title  string  required; heading and accessible name
+    titleBind  string|null  Alpine expression that replaces the title text at runtime (e.g. "'Batalkan ' + ctx.plate").
+                            The static title stays as the server-rendered fallback.
     sheet  bool    internal, used by <x-bottom-sheet>: bottom sheet on phones, side panel from 1024px
   Slots:
     default  body
@@ -14,7 +16,7 @@
   Close from outside: $dispatch('close-dialog', 'batal-pesanan').
   Use only for mandatory reasons and destructive confirmation (04-UIUX-FLOW 2.6).
 --}}
-@props(['name', 'title', 'sheet' => false])
+@props(['name', 'title', 'sheet' => false, 'titleBind' => null])
 
 @php
     $titleId = 'dialog-'.$name.'-title';
@@ -45,7 +47,7 @@
         {{ $attributes->merge(['class' => 'overflow-y-auto border border-line bg-surface-raised p-0 text-ink shadow-float '.$shape]) }}
     >
         <div class="flex items-start justify-between gap-4 border-b border-line px-4 py-3 sm:px-5">
-            <h2 id="{{ $titleId }}" class="text-lg font-bold">{{ $title }}</h2>
+            <h2 id="{{ $titleId }}" class="text-lg font-bold" @if ($titleBind) x-text="{{ $titleBind }}" @endif>{{ $title }}</h2>
             <button type="button" class="touch -mr-2 inline-flex items-center justify-center rounded-control text-ink-2 transition-colors duration-fast hover:bg-surface-sunken hover:text-ink" x-on:click="close()" aria-label="Tutup">
                 <x-icon name="x" />
             </button>

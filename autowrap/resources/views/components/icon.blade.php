@@ -4,7 +4,7 @@
   Props:
     name  string  one of: clock wrench search check car x alert-triangle info check-circle
                   x-circle list calendar users shield bell package chart tag user sliders
-                  logout clipboard copy more chevron-down loader
+                  logout clipboard copy more chevron-down loader arrow-left camera refresh
     class string  size and color classes; default "size-5 shrink-0"
 --}}
 @props(['name', 'class' => 'size-5 shrink-0'])
@@ -91,6 +91,12 @@
             @break
         @case('arrow-left')
             <path d="M19 12H5M12 19l-7-7 7-7"/>
+            @break
+        @case('camera')
+            <path d="M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/><circle cx="12" cy="13" r="3.5"/>
+            @break
+        @case('refresh')
+            <path d="M21 12a9 9 0 0 0-15.5-6.2L3 8M3 3v5h5M3 12a9 9 0 0 0 15.5 6.2L21 16M21 21v-5h-5"/>
             @break
     @endswitch
 </svg>

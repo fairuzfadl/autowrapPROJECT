@@ -1,11 +1,13 @@
 {{--
   Stage label: icon + Indonesian text, never color alone. The only pill-shaped element in the system.
   Props:
-    stage  string  menunggu | dikerjakan | qc | selesai | diambil | batal
+    stage    string  menunggu | dikerjakan | qc | selesai | diambil | batal
+    compact  bool    shows "QC" instead of "Pemeriksaan akhir (QC)" for narrow table cells; the full label stays
+                     in the accessible name (visually hidden).
   Terlambat is a separate marker: use <x-late-badge>.
   Add class "animate-stage-flash" (600ms, once) when the stage just changed.
 --}}
-@props(['stage'])
+@props(['stage', 'compact' => false])
 
 @php
     $map = [
@@ -21,5 +23,10 @@
 
 <span {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill border px-2.5 py-1 text-sm font-semibold '.$classes]) }}>
     <x-icon :name="$icon" class="size-4 shrink-0" />
-    {{ $text }}
+    @if ($compact && $stage === 'qc')
+        <span aria-hidden="true">QC</span>
+        <span class="sr-only">{{ $text }}</span>
+    @else
+        {{ $text }}
+    @endif
 </span>

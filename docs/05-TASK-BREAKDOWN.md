@@ -4,20 +4,20 @@ Diturunkan dari [01-PRD.md](01-PRD.md), [02-SRS.md](02-SRS.md), [03-SDD.md](03-S
 
 ## Progres
 
-Terakhir diperbarui: 2 Desember 2026 (commit Sprint S1). Diperbarui di setiap commit sprint.
+Terakhir diperbarui: 3 Desember 2026 (commit Sprint S2). Diperbarui di setiap commit sprint.
 
-**Posisi sekarang: S1 selesai, berikutnya S2 Antrean dan tahap.**
+**Posisi sekarang: S2 selesai, berikutnya S3 Nota, pelanggan, garansi, WhatsApp.**
 
 | Sprint | Tujuan | Status | Tugas selesai | Poin selesai |
 |---|---|---|---|---|
 | S0 | Fondasi | ✅ Selesai (kode); 3 tugas menunggu orang | 8/11 | 23/27 |
 | S1 | Pemesanan online | ✅ Selesai | 11/11 | 31/31 |
-| S2 | Antrean dan tahap | ▶️ Berikutnya | 0/14 | 0/40 |
-| S3 | Nota, pelanggan, garansi, WhatsApp | ⬜ Belum mulai | 0/11 | 0/24 |
+| S2 | Antrean dan tahap | ✅ Selesai | 14/14 | 40/40 |
+| S3 | Nota, pelanggan, garansi, WhatsApp | ▶️ Berikutnya | 0/11 | 0/24 |
 | S4 | Stok, laporan, master (rilis R1) | ⬜ Belum mulai | 0/13 | 0/38 |
 | S5 | R2, R3, hardening | ⬜ Belum mulai | 0/8 | 0/22 |
 | S6 | R4, UAT, demo | ⬜ Belum mulai | 0/8 | 0/22 |
-| **Total** | | | **19/76** | **54/204** |
+| **Total** | | | **33/76** | **94/204** |
 
 Legenda status tugas: ✅ Selesai · ▶️ Dikerjakan · 🟡 Sebagian / menunggu konfirmasi · ⚪ Butuh orang (dosen, mitra, PM) · ⬜ Belum
 
@@ -99,20 +99,20 @@ Catatan S1:
 
 | ID | Tugas | PIC | Poin | Dep | Kriteria selesai | Status |
 |---|---|---|---|---|---|---|
-| T-201 | `QueueService.advanceStage` (aturan peran, satu langkah, log) | QA | 3 | T-104 | FR-07.1; teknisi tidak bisa Selesai | ⬜ Belum |
-| T-202 | `QueueService.rollbackStage` (Kasir, alasan wajib) | QA | 2 | T-201 | FR-07.3 | ⬜ Belum |
-| T-203 | `isLate`, `todayBoard`, `history` (teknisi hanya miliknya) | QA | 2 | T-201 | FR-06.2, FR-07.2 | ⬜ Belum |
-| T-204 | Rute + service penugasan teknisi `PATCH /bookings/{id}/technician` | QA | 1 | T-001 | Temuan SDD #2 | ⬜ Belum |
-| T-205 | `createWalkIn` + saran jam bila penuh | QA | 2 | T-104 | FR-04.1; temuan SDD #4 | ⬜ Belum |
-| T-206 | `reschedule`, `moveArea`, `cancel` (kunci, tolak bentrok, bebaskan slot) | QA | 4 | T-104 | FR-04.2-4.4; unit test bentrok | ⬜ Belum |
-| T-207 | S6 Antrean: tabel/daftar, ringkasan filter, label Terlambat, tombol Maju bertulisan, menu ⋯ | UI | 6 | T-009, T-203 | Alur F5 | ⬜ Belum |
-| T-208 | Polling 10 detik (Alpine), bilah koneksi terputus, tidak muat ulang saat dialog terbuka | UI | 2 | T-207 | KB-02 | ⬜ Belum |
-| T-209 | S10 Walk-in sheet (4 isian, saran pelanggan lama) | UI | 3 | T-205, T-207 | NFR-01 < 2 menit (uji internal) | ⬜ Belum |
-| T-210 | S11 Detail pesanan + dialog alasan + ubah jam/pindah area via rel slot | UI | 4 | T-206, T-207 | Alur F5 | ⬜ Belum |
-| T-211 | `PhotoService` (Intervention Image, kompres, simpan di `storage/app`, rute terotorisasi) | QA | 2 | T-007 | FR-10.1 | ⬜ Belum |
-| T-212 | S7 Tugas saya (kartu kerja, tombol 56 px, kamera, progres unggah, peringatan foto) | UI | 4 | T-201, T-211 | Alur F8 | ⬜ Belum |
-| T-213 | S4 Status via token (linimasa, Terlambat, foto, refresh 30 detik) | UI | 3 | T-203, T-211 | FR-08 | ⬜ Belum |
-| T-214 | Integration test UC-12 (maju sampai Diambil, mundur, aturan peran) | QA | 2 | T-201, T-202 | Wajib per SDD 6 | ⬜ Belum |
+| T-201 | `QueueService.advanceStage` (aturan peran, satu langkah, log) | QA | 3 | T-104 | FR-07.1; teknisi tidak bisa Selesai | ✅ Selesai |
+| T-202 | `QueueService.rollbackStage` (Kasir, alasan wajib) | QA | 2 | T-201 | FR-07.3 | ✅ Selesai |
+| T-203 | `isLate`, `todayBoard`, `history` (teknisi hanya miliknya) | QA | 2 | T-201 | FR-06.2, FR-07.2 | ✅ Selesai |
+| T-204 | Rute + service penugasan teknisi `PATCH /bookings/{id}/technician` | QA | 1 | T-001 | Temuan SDD #2 | ✅ Selesai |
+| T-205 | `createWalkIn` + saran jam bila penuh | QA | 2 | T-104 | FR-04.1; temuan SDD #4 | ✅ Selesai |
+| T-206 | `reschedule`, `moveArea`, `cancel` (kunci, tolak bentrok, bebaskan slot) | QA | 4 | T-104 | FR-04.2-4.4; unit test bentrok | ✅ Selesai |
+| T-207 | S6 Antrean: tabel/daftar, ringkasan filter, label Terlambat, tombol Maju bertulisan, menu ⋯ | UI | 6 | T-009, T-203 | Alur F5 | ✅ Selesai |
+| T-208 | Polling 10 detik (Alpine), bilah koneksi terputus, tidak muat ulang saat dialog terbuka | UI | 2 | T-207 | KB-02 | ✅ Selesai |
+| T-209 | S10 Walk-in sheet (4 isian, saran pelanggan lama) | UI | 3 | T-205, T-207 | NFR-01 < 2 menit (uji internal) | ✅ Selesai |
+| T-210 | S11 Detail pesanan + dialog alasan + ubah jam/pindah area via rel slot | UI | 4 | T-206, T-207 | Alur F5 | ✅ Selesai |
+| T-211 | `PhotoService` (Intervention Image, kompres, simpan di `storage/app`, rute terotorisasi) | QA | 2 | T-007 | FR-10.1 | ✅ Selesai |
+| T-212 | S7 Tugas saya (kartu kerja, tombol 56 px, kamera, progres unggah, peringatan foto) | UI | 4 | T-201, T-211 | Alur F8 | ✅ Selesai |
+| T-213 | S4 Status via token (linimasa, Terlambat, foto, refresh 30 detik) | UI | 3 | T-203, T-211 | FR-08 | ✅ Selesai |
+| T-214 | Integration test UC-12 (maju sampai Diambil, mundur, aturan peran) | QA | 2 | T-201, T-202 | Wajib per SDD 6 | ✅ Selesai |
 | **Total** | | | **40** | | | |
 
 > S2 melebihi kapasitas 36 poin. Bila tertinggal, pindahkan T-213 ke S3.
