@@ -89,5 +89,8 @@
         @case('loader')
             <path d="M21 12a9 9 0 1 1-6.2-8.55"/>
             @break
+        @case('arrow-left')
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+            @break
     @endswitch
 </svg>

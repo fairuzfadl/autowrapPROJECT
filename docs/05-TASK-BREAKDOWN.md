@@ -4,20 +4,20 @@ Diturunkan dari [01-PRD.md](01-PRD.md), [02-SRS.md](02-SRS.md), [03-SDD.md](03-S
 
 ## Progres
 
-Terakhir diperbarui: 1 Desember 2026 (commit Sprint S0). Diperbarui di setiap commit sprint.
+Terakhir diperbarui: 2 Desember 2026 (commit Sprint S1). Diperbarui di setiap commit sprint.
 
-**Posisi sekarang: S0 selesai, berikutnya S1 Pemesanan online.**
+**Posisi sekarang: S1 selesai, berikutnya S2 Antrean dan tahap.**
 
 | Sprint | Tujuan | Status | Tugas selesai | Poin selesai |
 |---|---|---|---|---|
 | S0 | Fondasi | ✅ Selesai (kode); 3 tugas menunggu orang | 8/11 | 23/27 |
-| S1 | Pemesanan online | ▶️ Berikutnya | 0/11 | 0/31 |
-| S2 | Antrean dan tahap | ⬜ Belum mulai | 0/14 | 0/40 |
+| S1 | Pemesanan online | ✅ Selesai | 11/11 | 31/31 |
+| S2 | Antrean dan tahap | ▶️ Berikutnya | 0/14 | 0/40 |
 | S3 | Nota, pelanggan, garansi, WhatsApp | ⬜ Belum mulai | 0/11 | 0/24 |
 | S4 | Stok, laporan, master (rilis R1) | ⬜ Belum mulai | 0/13 | 0/38 |
 | S5 | R2, R3, hardening | ⬜ Belum mulai | 0/8 | 0/22 |
 | S6 | R4, UAT, demo | ⬜ Belum mulai | 0/8 | 0/22 |
-| **Total** | | | **8/76** | **23/204** |
+| **Total** | | | **19/76** | **54/204** |
 
 Legenda status tugas: ✅ Selesai · ▶️ Dikerjakan · 🟡 Sebagian / menunggu konfirmasi · ⚪ Butuh orang (dosen, mitra, PM) · ⬜ Belum
 
@@ -25,6 +25,10 @@ Catatan S0:
 - T-001: keputusan dicatat di [06-KEPUTUSAN-S0.md](06-KEPUTUSAN-S0.md) dan dipakai di kode; menunggu persetujuan PM dan pembaruan SDD Word.
 - T-002, T-003: perlu tatap muka dengan dosen dan Pemilik 317 Autowrap.
 - T-004 s.d. T-011: 241 tes lulus, `migrate:fresh --seed` dan `npm run build` berhasil. Laravel 12 dipakai karena semua rilis Laravel 11 diblokir audit keamanan Composer.
+
+Catatan S1:
+- T-101 s.d. T-111: 260 tes Pest lulus (241 S0 + 19 S1 unit & integrasi UC-01), `npm run build` lulus.
+- T-105 (uji konkurensi): `php scripts/test-booking-concurrency.php 8` terhadap MariaDB/MySQL `autowrap317_test` (8 proses paralel ke 1 area & jam yang sama, durasi 120 menit) → tepat 1 berhasil, 7 `SlotTakenException` dengan 3 saran jam terdekat, 0 error, 1 booking & 4 `booking_slots` (1979,7 ms, 0 jadwal bentrok).
 
 ---
 
@@ -78,17 +82,17 @@ Catatan S0:
 
 | ID | Tugas | PIC | Poin | Dep | Kriteria selesai | Status |
 |---|---|---|---|---|---|---|
-| T-101 | `AvailabilityService.getAvailableSlots` (satu query per hari, jam tutup, hari libur, jam lewat) | QA | 4 | T-011 | FR-02.1-02.3; unit test batas jam tutup dan hari libur | ⬜ Belum |
-| T-102 | `findFreeArea` (first-fit) + `nearestSlots(n=3)` | QA | 2 | T-101 | FR-03.2; unit test | ⬜ Belum |
-| T-103 | `CustomerService.findOrCreate` (normalisasi WA 62…, plat huruf besar tanpa spasi ganda) | QA | 2 | T-007 | FR-14.2; tidak ada duplikat | ⬜ Belum |
-| T-104 | `BookingService.createBooking` (transaksi, `FOR UPDATE`, slot, stage log, salin harga, persetujuan) | QA | 5 | T-102, T-103 | FR-01.6, FR-03.1 | ⬜ Belum |
-| T-105 | **Uji konkurensi**: 2-10 permintaan paralel ke jam/area sama → hanya 1 berhasil | QA | 3 | T-104 | Script uji paralel; hasil dicatat untuk laporan | ⬜ Belum |
-| T-106 | `BookingRequest` validasi + pesan galat Indonesia | QA | 1 | T-104 | FR-01.5 | ⬜ Belum |
-| T-107 | S2 Pemesanan: langkah bertahap, rel slot (radiogroup), ringkasan menempel, panel bentrok, isian dipertahankan | UI | 6 | T-009, T-101 | Alur F1; semua state di bagian 5 UI/UX | ⬜ Belum |
-| T-108 | Endpoint `GET /booking/slots` (JSON) + `POST /booking` | QA | 2 | T-104 | Respons < 300 ms lokal | ⬜ Belum |
-| T-109 | S3 Konfirmasi (kode besar, salin, rel potongan, kirim tautan ke WA sendiri) | UI | 2 | T-107 | FR-01.6 | ⬜ Belum |
-| T-110 | S1 Beranda versi R1 (daftar layanan + harga mulai + tombol Booking) | UI | 2 | T-009 | FR-23.1 | ⬜ Belum |
-| T-111 | Integration test UC-01 (pesan sukses, galat, bentrok + 3 saran) | QA | 2 | T-107, T-108 | Wajib per SDD 6 | ⬜ Belum |
+| T-101 | `AvailabilityService.getAvailableSlots` (satu query per hari, jam tutup, hari libur, jam lewat) | QA | 4 | T-011 | FR-02.1-02.3; unit test batas jam tutup dan hari libur | ✅ Selesai |
+| T-102 | `findFreeArea` (first-fit) + `nearestSlots(n=3)` | QA | 2 | T-101 | FR-03.2; unit test | ✅ Selesai |
+| T-103 | `CustomerService.findOrCreate` (normalisasi WA 62…, plat huruf besar tanpa spasi ganda) | QA | 2 | T-007 | FR-14.2; tidak ada duplikat | ✅ Selesai |
+| T-104 | `BookingService.createBooking` (transaksi, `FOR UPDATE`, slot, stage log, salin harga, persetujuan) | QA | 5 | T-102, T-103 | FR-01.6, FR-03.1 | ✅ Selesai |
+| T-105 | **Uji konkurensi**: 2-10 permintaan paralel ke jam/area sama → hanya 1 berhasil | QA | 3 | T-104 | Script uji paralel; hasil dicatat untuk laporan | ✅ Selesai |
+| T-106 | `BookingRequest` validasi + pesan galat Indonesia | QA | 1 | T-104 | FR-01.5 | ✅ Selesai |
+| T-107 | S2 Pemesanan: langkah bertahap, rel slot (radiogroup), ringkasan menempel, panel bentrok, isian dipertahankan | UI | 6 | T-009, T-101 | Alur F1; semua state di bagian 5 UI/UX | ✅ Selesai |
+| T-108 | Endpoint `GET /booking/slots` (JSON) + `POST /booking` | QA | 2 | T-104 | Respons < 300 ms lokal | ✅ Selesai |
+| T-109 | S3 Konfirmasi (kode besar, salin, rel potongan, kirim tautan ke WA sendiri) | UI | 2 | T-107 | FR-01.6 | ✅ Selesai |
+| T-110 | S1 Beranda versi R1 (daftar layanan + harga mulai + tombol Booking) | UI | 2 | T-009 | FR-23.1 | ✅ Selesai |
+| T-111 | Integration test UC-01 (pesan sukses, galat, bentrok + 3 saran) | QA | 2 | T-107, T-108 | Wajib per SDD 6 | ✅ Selesai |
 | **Total** | | | **31** | | | |
 
 ## S2 Antrean dan tahap (pertemuan 5-6)
