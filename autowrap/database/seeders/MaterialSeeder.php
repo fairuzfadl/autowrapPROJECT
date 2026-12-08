@@ -2,8 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Role;
+use App\Enums\StockMovementType;
 use App\Models\Material;
 use App\Models\Service;
+use App\Models\StockMovement;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class MaterialSeeder extends Seeder
@@ -22,6 +26,9 @@ class MaterialSeeder extends Seeder
             'Sabun shampoo' => ['ml', 20000, 5000],
         ];
 
+        // Pelaku catatan stok awal: Pemilik pertama (UserSeeder berjalan lebih dulu).
+        $owner = User::query()->where('role', Role::Pemilik->value)->orderBy('id')->first();
+
         $models = [];
         foreach ($materials as $name => [$unit, $stock, $min]) {
             // stok awal hanya diisi saat baris dibuat; menjalankan ulang tidak mereset saldo.
@@ -30,6 +37,18 @@ class MaterialSeeder extends Seeder
                 ['unit' => $unit, 'stock_qty' => $stock, 'min_stock' => $min],
             );
             $models[$name] = $material;
+
+            // Saldo awal dicatat sebagai stok masuk berlabel data demo, supaya jejak stok (S16) konsisten dengan
+            // saldo: jumlah seluruh catatan = stok. Hanya saat bahan baru dibuat, jadi dijalankan ulang tidak menggandakan.
+            if ($material->wasRecentlyCreated && $stock > 0) {
+                StockMovement::query()->create([
+                    'material_id' => $material->id,
+                    'type' => StockMovementType::Masuk,
+                    'qty' => $stock,
+                    'created_by' => $owner?->id,
+                    'note' => 'Stok awal (data demo)',
+                ]);
+            }
         }
 
         // Takaran per layanan (qty_per_service, dalam satuan bahan).

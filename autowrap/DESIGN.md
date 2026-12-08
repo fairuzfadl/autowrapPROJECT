@@ -2,7 +2,7 @@
 
 Status: proposed
 Owner: Pemilik 317 Autowrap (konfirmasi), UI/UX Designer (Noval); usulan tim Kelompok 20
-Last updated: 2026-12-08 (sprint S3: nota, garansi, pengingat, pelanggan, cek status)
+Last updated: 2026-12-09 (sprint S4: laporan, kalender, stok, layanan, pengguna, pengaturan)
 Sources inspected: docs/04-UIUX-FLOW.md (bagian 1-3, 5-9, arah desain bagian 2 adalah sumber tunggal), SRS v1.0, SDD v1.1; package.json (Tailwind CSS v3.4, Vite 6, Laravel Vite plugin); scripts/palette.py report. Tidak ada logo atau warna merek dari mitra pada saat ini.
 
 Dokumen ini merangkum 04-UIUX-FLOW.md bagian 2 untuk dipakai langsung oleh kode. Bila keduanya berbeda, 04-UIUX-FLOW.md yang berlaku sampai dokumen ini dikonfirmasi.
@@ -50,7 +50,7 @@ The interface should NOT feel:
 Signature: Rel slot, deretan blok 30 menit per area kerja yang memperlihatkan model kapasitas sistem apa adanya.
 Layer: data
 Why it belongs to this product: SDD 4.1 memodelkan kapasitas sebagai slot 30 menit per area; rel slot adalah model itu, bukan dekorasi.
-Sustained in: S2 (kisi jam), S3 (potongan rel), S4 (rel waktu dengan penanda "sekarang"), S6 (mini-rel per baris), S9 (rel penuh per area A1-A6).
+Sustained in: S2 (kisi jam), S3 (potongan rel), S4 (rel waktu dengan penanda "sekarang"), S6 (mini-rel per baris), S9 (rel penuh per area: satu kolom per area A1-A6, tiap pesanan satu blok yang membentang sebanyak slotnya dengan garis arsir di tepi kiri; tampilan pekan memakai mini-rel per sel).
 Aturan: arsir untuk "Penuh/terisi" selalu sama (utilitas `.hatch-full`); warna tidak pernah satu-satunya pembeda. Komponen rel slot belum dibangun di T-009; hanya token dan arsirnya.
 
 ## 5. Palette
@@ -75,7 +75,7 @@ Warna tahap (teks dan ikon pada latar tint; kontras diperiksa):
 | Batal | netral, dicoret | transparan | silang |
 | Terlambat (penanda terpisah) | `#b91c1c` | `#fef2f2` | segitiga |
 
-Data colors: belum ada grafik di T-008/T-009 (S8 nanti; wajib disertai tabel data).
+Data colors (S8): satu seri saja. Batang `primary-600` `#3b767f` (5,14:1 pada putih) dan batang hari terpilih `primary-900` `#11353a` (13,17:1); tidak ada warna kategori. Nilai dibawa angka di atas batang dan tabel data, jadi warna tidak membawa informasi.
 Theme behavior: terang saja; bengkel terang dan layar kasir di siang hari, tema gelap menambah biaya uji tanpa kebutuhan SRS. `color-scheme: light`.
 Contrast verified: semua pasangan teks >= 4,5:1 dan non-teks >= 3:1 (stage, alert, tombol, fokus, batas input). Lihat laporan T-008 untuk rasio.
 
@@ -98,6 +98,9 @@ Density strategy: kasir tabel padat 14 px; teknisi target 56 px; pelanggan satu 
 Navigation: sesuai 04-UIUX-FLOW 3 "Navigasi staf"; `aria-current="page"` pada item aktif; badge angka pada Stok bila ada bahan di bawah minimum.
 Navigation S3: Kasir = Antrean, Kalender, Pelanggan di bar utama; Garansi, Pengingat, Stok menipis di "Lainnya". Pemilik = Pelanggan di "Lainnya" (hanya Pemilik boleh menghapus data pribadi, dan aksinya ada di profil pelanggan); Pemilik dan Teknisi tidak punya Garansi atau Pengingat. Badge angka: Stok merah (butuh perhatian), Pengingat warna aksi (hitungan tugas hari ini, bukan alarm); "Lainnya" menjumlahkan isinya dan merah bila ada yang merah. Hanya Kasir yang menghitung pengingat (satu query COUNT per halaman).
 Tanpa skrip (S3): "Lainnya" dan menu akun adalah menu Alpine, jadi keduanya `data-js-only`. `<nav aria-label="Menu lainnya" class="nojs-menu">` di bawah bilah atas memuat tujuan "Lainnya" (dengan badge dan `aria-current`) dan "Keluar" sebagai tautan dan formulir biasa; app.css menampilkannya hanya pada `@media (scripting: none) and (max-width: 1023.98px)` (bilah samping sudah memuat semuanya di atas itu). Browser yang belum mengenal fitur media `scripting` (sebelum Chrome 120, Firefox 113, Safari 17) tetap memakai menu Alpine seperti sebelumnya.
+Navigation S4: Kalender untuk Kasir dan Pemilik (Teknisi 403). Pemilik: Laporan, Kalender, Stok di bar utama; Pelanggan, Layanan, Pengguna, Pengaturan di "Lainnya" (sidebar >= 1024 px memuat semuanya). Badge Stok Pemilik = jumlah bahan di bawah batas minimum (merah); Kasir melihatnya sebagai "Stok menipis" (`/peringatan-stok`, hanya baca) di "Lainnya", dan "Lainnya" ikut menjumlahkan. Satu query COUNT `materials` per halaman untuk Pemilik dan Kasir, nol untuk Teknisi.
+Halaman S4: S8, S16 (daftar), S17 (daftar), S18 (daftar), dan S9 memakai lebar penuh area konten (S9 sampai `max-w-screen-2xl`); halaman formulir (ubah layanan, detail bahan, detail pengguna, S19) dibatasi `max-w-3xl` supaya baris isian tidak melebar. Daftar S16-S18 = tabel mulai md dan daftar kartu di bawahnya (tanpa gulir samping). S19 satu halaman dengan empat bagian ber-`id` (profil, jam, libur, area) dan navigasi jangkar di atasnya. Di bawah lg `html` memakai `scroll-padding-top: 4.5rem` (bilah atas 3,5 rem) supaya bagian yang dituju jangkar dan isian yang difokuskan tidak tertutup.
+S9 Kalender (belum ada mockup SDD; gaya S8): hari = tabel jam (baris 30 menit, kolom jam menempel di kiri) x area (kepala menempel di atas, berisi nama area dan hitungan); wadah menggulir sendiri mulai md dengan tinggi `calc(100dvh - 19rem)` (min 24 rem) supaya kepala dan kolom jam tetap terlihat, dan pada hari ini dibuka dekat baris "Sekarang" (`calendar.js`; tanpa JS mulai dari jam buka). Di HP hanya satu area tampil (pemilih area = tautan `?area=`, bukan tombol) dan halaman yang menggulir. Pekan = tabel area x tujuh hari dalam wadah gulir samping berlabel. Semua tab, tautan, dan formulir S9 adalah GET, jadi jalan tanpa JS. Tinggi baris minimum 48 px dan mengikuti isi: blok yang isinya lebih tinggi dari slotnya melebarkan barisnya, jadi skala tegak tidak persis sebanding dengan waktu; kolom jam di setiap baris yang menjaga keterbacaannya.
 Halaman token publik (S4 status, S20 nota): satu kolom, `noindex`, header privasi (`Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`) pada halaman, PDF, dan 404. Token tidak dikenal, salah bentuk, atau huruf besar-kecil terbalik dijawab satu 404 ramah yang sama.
 Privasi S20 (keputusan): nota publik hanya memuat yang juga tertulis di PDF: nama pelanggan, plat, rincian, pembayaran. Tanpa nomor WhatsApp, nama staf pencatat, id internal, atau token pelacakan; `ReceiptPresenter::forPublic` tidak pernah membentuk kolom itu, jadi tidak ada yang "disembunyikan" di tampilan. Angka halaman dan PDF dari sumber yang sama.
 S1 Beranda (mockup SDD Gambar 5.1): `<x-layouts.public :bare="true">` dengan pita selebar layar (atas, Layanan Kami, Cara Memesan, Cek Status + Jam Buka dan Lokasi), kontainer 1024 px. Navigasi header (slot `nav`) hanya di beranda dan hanya >= 1024 px; di HP tautan "Cek status pesanan" ada di bagian atas. Pengganti "Foto banner" mockup: potongan rel slot berisi jam mulai yang belum lewat untuk layanan terpendek pada hari buka terdekat (data sama dengan S2), karena belum ada foto hasil kerja dan foto stok dilarang (bagian 12). Bila foto hasil kerja tersedia, foto boleh menggantikan atau mendampinginya. Tanda nama `.brand-mark` (kotak petrol dengan selembar lakban) bukan logo resmi; ganti dengan logo mitra bila ada.
@@ -124,6 +127,8 @@ Kirim WhatsApp: pada baris Selesai (S6) adalah formulir POST yang dibuka di tab 
 Konfirmasi destruktif (S13 "Hapus data pribadi", hanya Pemilik): `<dialog role="alertdialog">` menyebut akibatnya satu per satu dan "Tindakan ini tidak dapat dibatalkan."; pemicu dan tombol konfirmasi sama-sama merah garis luar, "Batal" di sisi lain. Tanpa JS dialog tampil sebagai bagian halaman (`data-nojs-show`).
 Ikon tambahan: download, send, file-text, contact (set dan gaya garis yang sama). `<x-booking-code :copy="false">` untuk halaman yang tidak boleh menyalin kode; tombol salin dan pesan statusnya `data-js-only`, kodenya sendiri tetap tampil tanpa JS.
 Fokus ke galat: `forms.js` memfokuskan `[aria-invalid="true"]` pertama saat `DOMContentLoaded` dan sekali lagi setelah `load`, hanya bila belum ada elemen yang berfokus. Setelah pengalihan ke jangkar (`#cek-status`, `#garansi-{id}`), browser melepas fokus elemen yang tidak bisa difokus tepat setelah `DOMContentLoaded`, jadi pemasangan pertama saja tidak cukup.
+Komponen S4: `<x-confirm-dialog>` (dialog konfirmasi destruktif yang dipakai ulang S16-S19: judul, akibat satu per satu, tombol merah garis luar, "Batal"; tanpa JS tampil sebagai bagian halaman); prop `restore="false"` pada `<x-input>` dan `<x-select>` dipakai ulang di halaman dengan banyak formulir (S18, S19: galat dan isian lama hanya jatuh di formulir yang dikirim, ditandai `_form`); `<x-plate size="sm">` (14 px) untuk plat di dalam sel tabel dan blok kalender. Tautan nama di baris tabel memakai `touch -my-2.5`: target tetap 44 px tetapi teksnya sejajar dengan sel lain.
+Blok pesanan S9: sel `rowspan` berlatar tint tahap (terlambat memakai tint merah), garis arsir `.hatch-full` selebar 8 px di tepi kiri ("terisi", sama dengan rel slot S2), lalu plat, `<x-stage-badge compact>`, `<x-late-badge>`, layanan, pelanggan dan mobil, jam, teknisi. Tahap selalu ikon + teks. Bagi Kasir seluruh blok adalah satu tautan ke detail pesanan (`after:absolute after:inset-0`, fokus berupa garis di sel); Pemilik tidak punya halaman detail pesanan, jadi blok tidak berupa tautan. Sel kosong memuat teks "Kosong" untuk pembaca layar. Mini-rel di tampilan pekan (`h-2`, 1 segmen = 1 slot) memakai isi penuh `bg-action` bukan arsir karena segmen 4 px tidak memuat pola; angka "x dari y slot" di sebelahnya yang membawa datanya, rel itu `aria-hidden`.
 Istilah baku (CP-10): Nota (bukan faktur), Keluhan (bukan klaim; hanya teks nota untuk pelanggan, yang sama dengan PDF, menyebut "klaim garansi"), Pengingat, Garansi, Pelanggan, Hapus data pribadi, Tandai terkirim, Lewati, Cek status. Satu kata untuk satu aksi.
 
 ## 9. Motion
@@ -138,7 +143,7 @@ Animation library: none.
 
 ## 10. Data visualization
 
-Belum dibangun (S8). Aturan dari 04-UIUX-FLOW 7: grafik disertai tabel data; angka menyebut periodenya; tanpa angka nol palsu atau persentase naik/turun.
+S8 Laporan: satu grafik batang "Pendapatan per hari" (7 batang pada tampilan harian, hari dalam bulan pada tampilan bulanan), dibangun dari HTML dan CSS, bukan canvas. Wadahnya `role="img"` dengan nama berisi ringkasan temuan (`ReportPresenter`), dapat digulir ke samping dan difokus dengan keyboard, dan disertai `<details>` "Lihat tabel pendapatan per hari" berisi tabel tanggal, mobil, pendapatan beserta totalnya. Label batang disingkat (jt, rb) dan artinya ditulis di bawah grafik; batang hari terpilih lebih gelap dan bergaris bawah (bukan hanya warna). Angka utama menyebut periodenya; tanpa angka nol palsu (periode tanpa data menampilkan `<x-empty-state>`) dan tanpa persentase naik atau turun (04-UIUX-FLOW 7). Kartu angka pertama (pendapatan) lebih lebar dari tiga lainnya di xl supaya nilai rupiah delapan digit tidak terpotong.
 
 ## 11. Required states
 
@@ -154,6 +159,8 @@ Pembatasan (E429): halaman "Terlalu banyak percobaan" menyebut jeda dari `Retry-
 Cek status gagal (T-311): satu kalimat untuk semua sebab ("Kode atau nomor tidak cocok."), kedua isian ditandai tidak valid dan merujuk ke satu pesan, isian tetap terisi, alamat tujuan tidak memuat kode atau digit; isian kosong dijawab terpisah karena tidak membuka data apa pun.
 Pembayaran dan nota (S12): melebihi sisa = galat di bawah kolom jumlah dengan isian tetap; Lunas menyembunyikan formulir; Batal memblokir pembayaran dengan alasan tertulis; menerbitkan nota dua kali tidak menggandakan.
 Daftar kosong S3: Pelanggan ("Belum ada pelanggan" dan "Tidak ada pelanggan yang cocok" dengan jalan keluar), Garansi ("Belum ada garansi"), Pengingat ("Tidak ada pengingat yang siap dikirim"). Daftar dibatasi (25 pelanggan, 100 garansi) dengan keterangan "Menampilkan N ... Persempit pencarian".
+Kalender S9: hari tutup (hari mingguan atau libur) = `<x-alert variant="info">` "Bengkel tutup pada tanggal ini" dengan alasannya (pesanan yang sudah ada tetap tampil); tanpa area aktif = `<x-empty-state>` yang menunjuk ke Pengaturan; tanggal atau tampilan tidak valid kembali ke hari ini atau pekan ini disertai `<x-alert variant="danger">` yang menyebut sebabnya (tidak pernah 500); "Hari ini" hanya muncul bila tampilan bukan hari ini.
+Aturan master data S16-S19: pelanggaran aturan layanan (bahan masih dipakai layanan, area masih dipakai pesanan mendatang, libur bentrok dengan pesanan, jam di luar pesanan, Pemilik aktif terakhir) dijawab satu `<x-alert variant="danger">` di atas halaman yang menyebut sebab dan jalan keluar (mis. nomor pesanan terdekat); halaman menampilkan keadaan tersimpan, bukan isian yang ditolak. Galat isian memakai teks di bawah kolom dan mempertahankan isian. Tombol yang diblokir aturan (Nonaktifkan area, Hapus bahan) tetap tampil dengan alasan tertulis di dekatnya.
 
 ## 12. Explicit project bans
 
@@ -167,4 +174,8 @@ Daftar kosong S3: Pelanggan ("Belum ada pelanggan" dan "Tidak ada pelanggan yang
 
 ## 13. Allowed exceptions
 
-Tidak ada waiver yang dicatat.
+S19 Pengaturan: tombol simpan keempat bagian semuanya sekunder. Alasan: empat formulir terpisah yang tidak saling bergantung dan tidak ada satu aksi utama di halaman; satu tombol primer akan menyiratkan bahwa ia menyimpan semuanya. Aturan "satu primer per layar" dilonggarkan di sini saja.
+S19 hapus tanggal libur: langsung tanpa dialog konfirmasi. Alasan: dapat dibalik dengan menambahkan tanggalnya lagi dan tidak menyentuh pesanan; dialog konfirmasi destruktif tetap untuk aksi yang tidak dapat dibalik.
+S9 pemilih area di HP memakai tautan dengan `aria-current="true"`, bukan tombol `aria-pressed`. Alasan: pemilihan dilakukan server (`?area=`) agar jalan tanpa JS dan alamat dapat dibagikan; tautan ke halaman yang sama dengan keadaan berbeda lazim memakai `aria-current`.
+S9 tampilan pekan memakai isi penuh, bukan arsir, pada mini-rel (lihat bagian 8). Alasan: segmen 4 px tidak dapat memuat pola; datanya dibawa teks.
+Pelanggaran aturan tidak mengembalikan isian (bagian 11). Alasan: layanan melempar aturan setelah isian lolos validasi, dan halaman yang menampilkan keadaan tersimpan menghindari tampilan yang seolah-olah perubahan itu sudah berlaku.

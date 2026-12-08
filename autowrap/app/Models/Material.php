@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Quantity;
 use Database\Factories\MaterialFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,23 @@ class Material extends Model
             'stock_qty' => 'decimal:2',
             'min_stock' => 'decimal:2',
         ];
+    }
+
+    /**
+     * Saldo di bawah batas minimum (FR-19.2: `stock_qty < min_stock`). Dihitung dari bilangan bulat
+     * satuan-per-seratus, bukan float, agar sama persis dengan kueri `whereColumn('stock_qty', '<', 'min_stock')`.
+     */
+    public function isLowStock(): bool
+    {
+        return Quantity::units($this->stock_qty) < Quantity::units($this->min_stock);
+    }
+
+    /**
+     * Saldo minus: bahan terpakai lebih banyak daripada yang tercatat (Selesai tidak diblokir saat stok kurang).
+     */
+    public function isOverdrawn(): bool
+    {
+        return Quantity::units($this->stock_qty) < 0;
     }
 
     /** @return BelongsToMany<Service> */

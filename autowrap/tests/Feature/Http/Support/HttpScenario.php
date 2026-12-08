@@ -73,14 +73,46 @@ final class HttpScenario
             'pelanggan.index' => ['get', ['kasir', 'pemilik']],
             'pelanggan.show' => ['get', ['kasir', 'pemilik']],
             'pelanggan.anonimkan' => ['post', ['pemilik']],
+            // Sprint S4: kalender (S9), laporan, stok, layanan, pengguna, dan pengaturan (S8, S16 s.d. S19)
+            'kalender' => ['get', ['kasir', 'pemilik']],
+            'stok.peringatan' => ['get', ['kasir', 'pemilik']],
+            'pemilik.laporan.unduh' => ['get', ['pemilik']],
+            'pemilik.stok' => ['get', ['pemilik']],
+            'pemilik.stok.store' => ['post', ['pemilik']],
+            'pemilik.stok.show' => ['get', ['pemilik']],
+            'pemilik.stok.update' => ['patch', ['pemilik']],
+            'pemilik.stok.destroy' => ['delete', ['pemilik']],
+            'pemilik.stok.masuk' => ['post', ['pemilik']],
+            'pemilik.layanan' => ['get', ['pemilik']],
+            'pemilik.layanan.create' => ['get', ['pemilik']],
+            'pemilik.layanan.store' => ['post', ['pemilik']],
+            'pemilik.layanan.edit' => ['get', ['pemilik']],
+            'pemilik.layanan.update' => ['patch', ['pemilik']],
+            'pemilik.layanan.aktif' => ['patch', ['pemilik']],
+            'pemilik.pengguna' => ['get', ['pemilik']],
+            'pemilik.pengguna.store' => ['post', ['pemilik']],
+            'pemilik.pengguna.show' => ['get', ['pemilik']],
+            'pemilik.pengguna.update' => ['patch', ['pemilik']],
+            'pemilik.pengguna.peran' => ['patch', ['pemilik']],
+            'pemilik.pengguna.nonaktif' => ['patch', ['pemilik']],
+            'pemilik.pengguna.aktif' => ['patch', ['pemilik']],
+            'pemilik.pengguna.sandi' => ['patch', ['pemilik']],
+            'pemilik.pengaturan' => ['get', ['pemilik']],
+            'pemilik.pengaturan.profil' => ['patch', ['pemilik']],
+            'pemilik.pengaturan.jam' => ['patch', ['pemilik']],
+            'pemilik.libur.store' => ['post', ['pemilik']],
+            'pemilik.libur.destroy' => ['delete', ['pemilik']],
+            'pemilik.area.store' => ['post', ['pemilik']],
+            'pemilik.area.update' => ['patch', ['pemilik']],
+            'pemilik.area.aktif' => ['patch', ['pemilik']],
         ];
     }
 
     /**
      * URL (relatif) rute bernama, dengan hanya parameter yang memang dipakai rute itu.
      *
-     * @param  array<string, Model|int|string>  $params  parameter lain (invoice, customer, warranty, claim, reminder);
-     *                                                   model dipakai id-nya
+     * @param  array<string, Model|int|string>  $params  parameter lain (invoice, customer, warranty, claim, reminder,
+     *                                                   material, service, user, holiday, area); model dipakai id-nya
      */
     public static function url(string $name, ?Booking $booking = null, ?BookingPhoto $photo = null, array $params = []): string
     {

@@ -31,6 +31,7 @@ class BusinessSettings
         'closed_weekdays' => '',
         'business_name' => '317 Autowrap',
         'address' => '',
+        'map_url' => '',
         'whatsapp' => '',
     ];
 
@@ -110,6 +111,14 @@ class BusinessSettings
     public function address(): string
     {
         return (string) $this->get('address');
+    }
+
+    /**
+     * Tautan peta lokasi usaha (http/https; kosong bila belum diisi).
+     */
+    public function mapUrl(): string
+    {
+        return (string) $this->get('map_url');
     }
 
     /**

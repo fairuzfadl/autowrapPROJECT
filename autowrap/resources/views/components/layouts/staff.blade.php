@@ -13,8 +13,9 @@
                       kasir:   antrean | kalender | pelanggan | garansi | pengingat | stok
                       pemilik: laporan | kalender | stok | pelanggan | layanan | pengguna | pengaturan
                       teknisi: tugas
-    badge   int|null  count of bahan below minimum; shown on the stock item
-  Badges: an item with 'badge' => 'stok' shows $badge (red: needs attention); 'badge' => 'pengingat' shows the number of
+    badge   int|null  count of bahan below minimum; shown on the stock item. null = counted here (StaffNav::lowStockCount,
+                      one COUNT query, kasir and pemilik only); a number overrides it
+  Badges: an item with 'badge' => 'stok' shows the low-stock count (red: needs attention); 'badge' => 'pengingat' shows the number of
   reminders ready to send today (action color: a to-do count, not an alarm), computed here for kasir only
   (StaffNav::reminderCount). "Lainnya" shows the sum of its items' badges, red when any of them is red.
   Slots:
@@ -69,7 +70,7 @@
     $hasUser = isset($user) && trim((string) $user) !== '';
 
     $badgeKinds = [
-        'stok' => ['count' => (int) $badge, 'tone' => 'bg-danger', 'sr' => ' bahan menipis'],
+        'stok' => ['count' => $badge !== null ? (int) $badge : \App\Http\Presenters\StaffNav::lowStockCount($role), 'tone' => 'bg-danger', 'sr' => ' bahan menipis'],
         'pengingat' => ['count' => \App\Http\Presenters\StaffNav::reminderCount($role), 'tone' => 'bg-action', 'sr' => ' pengingat siap kirim'],
     ];
     // The badge to draw on a nav item, or null when it has none or its count is zero.

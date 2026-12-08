@@ -96,6 +96,13 @@
         scroll-padding-block: 1rem 6rem;
     }
 
+    /* Under lg the staff layout has a sticky top bar (3.5rem): keep focused fields and anchored sections clear of it. */
+    @media (max-width: 1023.98px) {
+        html {
+            scroll-padding-top: 4.5rem;
+        }
+    }
+
     body {
         min-height: 100vh;
         min-height: 100dvh;
@@ -235,6 +242,14 @@
         .nojs-menu {
             display: block;
         }
+    }
+
+    /* S8 grafik batang: satu kolom per hari, baris pertama batang dan baris kedua label sumbu (urutan DOM = urutan tanggal).
+       --cols dan --col (lebar kolom minimum) diisi halaman; di HP grafik bulanan menggulir di dalam wadahnya. */
+    .report-bars {
+        display: grid;
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+        min-width: calc(var(--cols) * var(--col, 3rem));
     }
 
     /* S6 summary filter: the row list stays server-rendered, the filter only hides non-matching rows. */

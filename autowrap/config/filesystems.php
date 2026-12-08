@@ -50,6 +50,27 @@ return [
             'report' => false,
         ],
 
+        // Cadangan basis data harian (T-411, NFR-05). Dua disk TERPISAH: salinan di server dan salinan offsite.
+        // Keduanya hanya berisi berkas terenkripsi (App\Support\Backup\BackupCipher) dan tidak pernah disajikan lewat web.
+        // `throw` menyala agar kegagalan menulis menjadi galat yang dicatat dan diberitahukan, bukan hilang diam-diam.
+        'backups' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_ROOT', storage_path('app/backups')),
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
+        // Salinan offsite: di produksi arahkan BACKUP_OFFSITE_ROOT ke volume atau mesin lain (mis. mount NFS/SFTP).
+        // Bawaan ini hanya folder lain di mesin yang sama agar pengembangan lokal berjalan; BUKAN perlindungan offsite.
+        'backups_offsite' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_OFFSITE_ROOT', storage_path('app/backups-offsite')),
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

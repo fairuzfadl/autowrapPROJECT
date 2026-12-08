@@ -5,7 +5,11 @@ namespace App\Models;
 use App\Enums\BookingSource;
 use App\Enums\CarSize;
 use App\Enums\Stage;
+use App\Support\TimeHelper;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Database\Factories\BookingFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -67,6 +71,28 @@ class Booking extends Model
             'start_at' => 'datetime',
             'end_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Pesanan yang masih berjalan (Menunggu, Dikerjakan, QC) dan jadwalnya mulai hari ini atau sesudahnya
+     * (hari ini dihitung sejak 00:00 Asia/Jakarta, jadi pekerjaan yang sedang berlangsung ikut terhitung).
+     *
+     * Dasar aturan master data (S0 keputusan master): area kerja, jam buka, hari tutup, tanggal libur, dan
+     * penugasan teknisi tidak boleh diubah sampai merusak pesanan semacam ini.
+     *
+     * @param  Builder<Booking>  $query
+     * @return Builder<Booking>
+     */
+    public function scopeUpcomingOpen(Builder $query, ?CarbonInterface $now = null): Builder
+    {
+        $today = CarbonImmutable::instance($now ?? now())->setTimezone(TimeHelper::TIMEZONE)->startOfDay();
+
+        return $query
+            ->whereIn('stage', array_map(
+                static fn (Stage $stage): string => $stage->value,
+                array_values(array_filter(Stage::cases(), static fn (Stage $stage): bool => $stage->isOpen())),
+            ))
+            ->where('start_at', '>=', $today->format('Y-m-d H:i:s'));
     }
 
     /** @return BelongsTo<Customer, Booking> */

@@ -1,6 +1,9 @@
 <?php
 
+use App\Models\Holiday;
+use App\Models\Material;
 use App\Models\User;
+use App\Models\WorkArea;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Http\Support\HttpScenario;
@@ -8,7 +11,7 @@ use Tests\Feature\Services\Support\Scenario;
 
 /*
 |--------------------------------------------------------------------------
-| Akses rute sprint S2 (FR-22)
+| Akses rute staf sprint S2 sampai S4 (FR-22)
 |--------------------------------------------------------------------------
 |
 | Setiap rute staf dicoba sebagai tamu (ke /login) dan sebagai tiap peran (403 bila bukan haknya).
@@ -34,6 +37,12 @@ beforeEach(function () {
         'warranty' => $warranty = HttpScenario::warranty($this->booking),
         'claim' => HttpScenario::claim($warranty),
         'reminder' => Scenario::reminder(),
+        // Rute sprint S4 membutuhkan bahan, layanan, akun staf, libur, dan area kerja yang nyata.
+        'material' => Material::factory()->create(),
+        'service' => Scenario::service(),
+        'user' => Scenario::kasir(),
+        'holiday' => Holiday::query()->create(['date' => '2026-12-25', 'note' => 'Natal']),
+        'area' => WorkArea::query()->firstOrFail(),
     ];
 });
 

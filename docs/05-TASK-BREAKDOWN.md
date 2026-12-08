@@ -4,9 +4,9 @@ Diturunkan dari [01-PRD.md](01-PRD.md), [02-SRS.md](02-SRS.md), [03-SDD.md](03-S
 
 ## Progres
 
-Terakhir diperbarui: 8 Desember 2026 (commit Sprint S3). Diperbarui di setiap commit sprint.
+Terakhir diperbarui: 9 Desember 2026 (commit Sprint S4). Diperbarui di setiap commit sprint.
 
-**Posisi sekarang: S3 selesai, berikutnya S4 Stok, laporan, master (rilis R1).**
+**Posisi sekarang: S4 selesai (kode R1 lengkap; T-412 deploy VPS menunggu orang), berikutnya S5 R2, R3, hardening.**
 
 | Sprint | Tujuan | Status | Tugas selesai | Poin selesai |
 |---|---|---|---|---|
@@ -14,10 +14,10 @@ Terakhir diperbarui: 8 Desember 2026 (commit Sprint S3). Diperbarui di setiap co
 | S1 | Pemesanan online | ✅ Selesai | 11/11 | 31/31 |
 | S2 | Antrean dan tahap | ✅ Selesai | 14/14 | 40/40 |
 | S3 | Nota, pelanggan, garansi, WhatsApp | ✅ Selesai | 11/11 | 24/24 |
-| S4 | Stok, laporan, master (rilis R1) | ▶️ Berikutnya | 0/13 | 0/38 |
-| S5 | R2, R3, hardening | ⬜ Belum mulai | 0/8 | 0/22 |
+| S4 | Stok, laporan, master (rilis R1) | ✅ Selesai (kode); T-412 deploy menunggu orang | 12/13 | 35/38 |
+| S5 | R2, R3, hardening | ▶️ Berikutnya | 0/8 | 0/22 |
 | S6 | R4, UAT, demo | ⬜ Belum mulai | 0/8 | 0/22 |
-| **Total** | | | **44/76** | **118/204** |
+| **Total** | | | **56/76** | **153/204** |
 
 Legenda status tugas: ✅ Selesai · ▶️ Dikerjakan · 🟡 Sebagian / menunggu konfirmasi · ⚪ Butuh orang (dosen, mitra, PM) · ⬜ Belum
 
@@ -138,19 +138,19 @@ Catatan S1:
 
 | ID | Tugas | PIC | Poin | Dep | Kriteria selesai | Status |
 |---|---|---|---|---|---|---|
-| T-401 | `InventoryService.deductStock/restoreStock` idempoten (perbaikan UQ sesuai T-001) | QA | 3 | T-201, T-001 | FR-18.2; uji Selesai → mundur → Selesai → mundur | ⬜ Belum |
-| T-402 | `addStock`, `lowStockList` | QA | 1 | T-007 | FR-18.1, FR-19 | ⬜ Belum |
-| T-403 | S16 Stok + peringatan (Pemilik), badge di nav Kasir | UI | 3 | T-402 | FR-19.2 | ⬜ Belum |
-| T-404 | S17 Layanan dan harga (+ takaran bahan, garansi, interval) | UI | 3 | T-009 | FR-11; perubahan tidak mengubah pesanan lama | ⬜ Belum |
-| T-405 | S18 Pengguna (buat, peran, nonaktif, tidak bisa nonaktifkan diri) | UI, QA | 3 | T-010 | FR-22.3 | ⬜ Belum |
-| T-406 | S19 Pengaturan usaha (jam, hari tutup, libur, area, alamat) | UI, QA | 3 | T-011 | Temuan SDD #6 | ⬜ Belum |
-| T-407 | `ReportService.daily/monthly` (pendapatan nota lunas, batal dikecualikan) | QA | 3 | T-301 | FR-20; unit test angka | ⬜ Belum |
-| T-408 | `ReportExporter` Excel + CSV, isi sama dengan layar | QA | 2 | T-407 | FR-21 | ⬜ Belum |
-| T-409 | S8 Laporan (tab, 3 angka berperiode, grafik + tabel, panel stok) | UI | 4 | T-407 | Alur F9 | ⬜ Belum |
-| T-410 | S9 Kalender per area (rel slot; HP = tab per area) | UI | 4 | T-101 | FR-05 | ⬜ Belum |
-| T-411 | `BackupJob` 02.00 (dump, kompres, enkripsi, salin luar server, retensi 14 hari) | QA | 2 | T-005 | NFR-05; restore diuji sekali | ⬜ Belum |
-| T-412 | Deploy VPS: Nginx, PHP-FPM, HTTPS Let's Encrypt, cron, `.env` produksi | PM, QA | 3 | - | Situs demo dapat diakses lewat HTTPS | ⬜ Belum |
-| T-413 | Pengujian sistem R1 (skenario per UC-01 s.d. UC-17 kecuali R4) | QA, PM | 4 | semua S1-S4 | Laporan uji; bug kritis 0 | ⬜ Belum |
+| T-401 | `InventoryService.deductStock/restoreStock` idempoten (perbaikan UQ sesuai T-001) | QA | 3 | T-201, T-001 | FR-18.2; uji Selesai → mundur → Selesai → mundur | ✅ Selesai |
+| T-402 | `addStock`, `lowStockList` | QA | 1 | T-007 | FR-18.1, FR-19 | ✅ Selesai |
+| T-403 | S16 Stok + peringatan (Pemilik), badge di nav Kasir | UI | 3 | T-402 | FR-19.2 | ✅ Selesai |
+| T-404 | S17 Layanan dan harga (+ takaran bahan, garansi, interval) | UI | 3 | T-009 | FR-11; perubahan tidak mengubah pesanan lama | ✅ Selesai |
+| T-405 | S18 Pengguna (buat, peran, nonaktif, tidak bisa nonaktifkan diri) | UI, QA | 3 | T-010 | FR-22.3 | ✅ Selesai |
+| T-406 | S19 Pengaturan usaha (jam, hari tutup, libur, area, alamat) | UI, QA | 3 | T-011 | Temuan SDD #6 | ✅ Selesai |
+| T-407 | `ReportService.daily/monthly` (pendapatan nota lunas, batal dikecualikan) | QA | 3 | T-301 | FR-20; unit test angka | ✅ Selesai |
+| T-408 | `ReportExporter` Excel + CSV, isi sama dengan layar | QA | 2 | T-407 | FR-21 | ✅ Selesai |
+| T-409 | S8 Laporan (tab, 3 angka berperiode, grafik + tabel, panel stok) | UI | 4 | T-407 | Alur F9 | ✅ Selesai |
+| T-410 | S9 Kalender per area (rel slot; HP = tab per area) | UI | 4 | T-101 | FR-05 | ✅ Selesai |
+| T-411 | `BackupJob` 02.00 (dump, kompres, enkripsi, salin luar server, retensi 14 hari) | QA | 2 | T-005 | NFR-05; restore diuji sekali | ✅ Selesai |
+| T-412 | Deploy VPS: Nginx, PHP-FPM, HTTPS Let's Encrypt, cron, `.env` produksi | PM, QA | 3 | - | Situs demo dapat diakses lewat HTTPS | ⚪ Butuh orang (server VPS asli) |
+| T-413 | Pengujian sistem R1 (skenario per UC-01 s.d. UC-17 kecuali R4) | QA, PM | 4 | semua S1-S4 | Laporan uji; bug kritis 0 | ✅ Selesai |
 | **Total** | | | **38** | | | |
 
 ## S5 R2, R3, hardening (pertemuan 11-12)
@@ -163,7 +163,7 @@ Catatan S1:
 | T-504 | `CloudApiWhatsApp` + antrean kirim ≤ 1 menit + `WA_MODE=api`, tombol diganti status (R3) | QA | 4 | T-503, T-305 | FR-09.2; tidak ada pesan ganda | ⬜ Belum |
 | T-505 | Audit keamanan: CSRF, escaping, query berparameter, throttle, akses file foto, IDOR antar teknisi | QA | 3 | R1 | NFR-06; daftar temuan ditutup | ⬜ Belum |
 | T-506 | Audit aksesibilitas dan responsif (bagian 7 dan 9 UI/UX) | UI | 2 | R1 | Gate UI/UX bagian 9 | ⬜ Belum |
-| T-507 | Uji coba lapangan 1 hari di 317 Autowrap (kasir + 1 teknisi) | PM | 2 | T-412 | Catatan masukan; walk-in < 2 menit diukur | ⬜ Belum |
+| T-507 | Uji coba lapangan 1 hari di 317 Autowrap (kasir + 1 teknisi) | PM | 2 | T-412 | Catatan masukan; walk-in < 2 menit diukur | ⚪ Butuh orang (server VPS asli) |
 | T-508 | Perbaikan hasil uji coba | Semua | 4 | T-507 | Masukan prioritas tinggi ditutup | ⬜ Belum |
 | **Total** | | | **22** | | | |
 

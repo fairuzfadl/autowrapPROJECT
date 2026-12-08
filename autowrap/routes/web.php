@@ -3,20 +3,26 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\BookingStageController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\FinishedWhatsAppController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\KasirBookingController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\Pemilik\MaterialController;
+use App\Http\Controllers\Pemilik\ReportController;
+use App\Http\Controllers\Pemilik\ServiceController;
+use App\Http\Controllers\Pemilik\SettingsController;
+use App\Http\Controllers\Pemilik\UserController;
 use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\PublicInvoiceController;
 use App\Http\Controllers\QueueBoardController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\SlotRailController;
-use App\Http\Controllers\StaffHomeController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\StatusLookupController;
+use App\Http\Controllers\StockAlertController;
 use App\Http\Controllers\TechnicianTaskController;
 use App\Http\Controllers\WalkInController;
 use App\Http\Controllers\WarrantyController;
@@ -86,9 +92,11 @@ Route::middleware('role:kasir')->group(function () {
 
 // S13 Pelanggan (FR-14): Kasir bekerja dengannya; Pemilik ikut melihat karena aksi hapus data pribadi (NFR-07,
 // temuan SDD #8) ada di profil pelanggan. Hanya Pemilik yang boleh menghapus.
+// S9 Kalender (FR-05, UC-09): jadwal per area kerja, hanya dibaca; Teknisi melihat tugasnya sendiri di S7.
 Route::middleware('role:kasir,pemilik')->group(function () {
     Route::get('/pelanggan', [CustomerController::class, 'index'])->name('pelanggan.index');
     Route::get('/pelanggan/{customer}', [CustomerController::class, 'show'])->name('pelanggan.show');
+    Route::get('/kalender', [CalendarController::class, 'show'])->name('kalender');
 });
 Route::post('/pelanggan/{customer}/hapus-data-pribadi', [CustomerController::class, 'anonymize'])
     ->middleware('role:pemilik')
@@ -110,8 +118,51 @@ Route::middleware('role:kasir,teknisi')->group(function () {
 // Foto privat: hanya lewat rute ini (staf), atau rute status dengan token (pelanggan).
 Route::get('/photos/{photo}', [PhotoController::class, 'show'])->middleware('role:kasir,teknisi,pemilik')->name('photos.show');
 
-// Halaman awal Pemilik (FR-22.2). Isinya menyusul di sprint berikutnya.
-Route::get('/pemilik/laporan', [StaffHomeController::class, 'pemilik'])->middleware('role:pemilik')->name('pemilik.laporan');
+// Pemilik: laporan (S8, FR-19.2, FR-20, FR-21; halaman awal setelah masuk, FR-22.2), stok bahan (S16, FR-18, FR-19.1), layanan (S17), pengguna (S18), pengaturan (S19).
+Route::middleware('role:pemilik')->prefix('pemilik')->group(function () {
+    Route::get('/laporan', [ReportController::class, 'show'])->name('pemilik.laporan');
+    Route::get('/laporan/unduh', [ReportController::class, 'download'])->name('pemilik.laporan.unduh');
+
+    Route::get('/stok', [MaterialController::class, 'index'])->name('pemilik.stok');
+    Route::post('/stok', [MaterialController::class, 'store'])->name('pemilik.stok.store');
+    Route::get('/stok/{material}', [MaterialController::class, 'show'])->name('pemilik.stok.show');
+    Route::patch('/stok/{material}', [MaterialController::class, 'update'])->name('pemilik.stok.update');
+    Route::delete('/stok/{material}', [MaterialController::class, 'destroy'])->name('pemilik.stok.destroy');
+    Route::post('/stok/{material}/masuk', [MaterialController::class, 'addStock'])->name('pemilik.stok.masuk');
+
+    // S17 Layanan dan harga (FR-11): layanan tidak dihapus, hanya dinonaktifkan.
+    Route::get('/layanan', [ServiceController::class, 'index'])->name('pemilik.layanan');
+    Route::get('/layanan/baru', [ServiceController::class, 'create'])->name('pemilik.layanan.create');
+    Route::post('/layanan', [ServiceController::class, 'store'])->name('pemilik.layanan.store');
+    Route::get('/layanan/{service}/ubah', [ServiceController::class, 'edit'])->name('pemilik.layanan.edit');
+    Route::patch('/layanan/{service}', [ServiceController::class, 'update'])->name('pemilik.layanan.update');
+    Route::patch('/layanan/{service}/aktif', [ServiceController::class, 'toggle'])->name('pemilik.layanan.aktif');
+
+    // S18 Pengguna (FR-22.3): akun staf tidak dihapus, hanya dinonaktifkan.
+    Route::get('/pengguna', [UserController::class, 'index'])->name('pemilik.pengguna');
+    Route::post('/pengguna', [UserController::class, 'store'])->name('pemilik.pengguna.store');
+    Route::get('/pengguna/{user}', [UserController::class, 'show'])->name('pemilik.pengguna.show');
+    Route::patch('/pengguna/{user}', [UserController::class, 'update'])->name('pemilik.pengguna.update');
+    Route::patch('/pengguna/{user}/peran', [UserController::class, 'role'])->name('pemilik.pengguna.peran');
+    Route::patch('/pengguna/{user}/nonaktif', [UserController::class, 'deactivate'])->name('pemilik.pengguna.nonaktif');
+    Route::patch('/pengguna/{user}/aktif', [UserController::class, 'activate'])->name('pemilik.pengguna.aktif');
+    Route::patch('/pengguna/{user}/kata-sandi', [UserController::class, 'password'])->name('pemilik.pengguna.sandi');
+
+    // S19 Pengaturan (FR-02.3, FR-23.4): profil, jam dan hari tutup, tanggal libur, dan area kerja.
+    Route::get('/pengaturan', [SettingsController::class, 'show'])->name('pemilik.pengaturan');
+    Route::patch('/pengaturan/profil', [SettingsController::class, 'updateProfile'])->name('pemilik.pengaturan.profil');
+    Route::patch('/pengaturan/jam', [SettingsController::class, 'updateHours'])->name('pemilik.pengaturan.jam');
+    Route::post('/pengaturan/libur', [SettingsController::class, 'storeHoliday'])->name('pemilik.libur.store');
+    Route::delete('/pengaturan/libur/{holiday}', [SettingsController::class, 'destroyHoliday'])->name('pemilik.libur.destroy');
+    Route::post('/pengaturan/area', [SettingsController::class, 'storeArea'])->name('pemilik.area.store');
+    Route::patch('/pengaturan/area/{area}', [SettingsController::class, 'renameArea'])->name('pemilik.area.update');
+    Route::patch('/pengaturan/area/{area}/aktif', [SettingsController::class, 'toggleArea'])->name('pemilik.area.aktif');
+});
+
+// Daftar bahan di bawah batas minimum untuk Kasir, hanya dibaca (FR-19.2). Pemilik dialihkan ke S16.
+Route::get('/peringatan-stok', [StockAlertController::class, 'index'])
+    ->middleware('role:kasir,pemilik')
+    ->name('stok.peringatan');
 
 if (app()->environment('local')) {
     Route::view('/dev/komponen', 'dev.components');

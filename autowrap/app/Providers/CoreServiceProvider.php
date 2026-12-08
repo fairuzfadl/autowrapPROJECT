@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Contracts\DatabaseDumper;
 use App\Contracts\WhatsAppGateway;
+use App\Services\Backup\MysqldumpDumper;
 use App\Services\WhatsApp\ManualWhatsApp;
 use App\Support\BusinessSettings;
 use Illuminate\Support\ServiceProvider;
@@ -21,5 +23,9 @@ class CoreServiceProvider extends ServiceProvider
         // (ManualWhatsApp). Pada R3 (T-504) ganti kelas ini dengan CloudApiWhatsApp; NotificationService
         // hanya mengenal antarmuka WhatsAppGateway sehingga tidak perlu diubah.
         $this->app->bind(WhatsAppGateway::class, ManualWhatsApp::class);
+
+        // Cadangan harian (T-411): BackupService hanya mengenal DatabaseDumper. Di produksi dan lokal memakai
+        // mysqldump/mysql sungguhan dengan kredensial koneksi bawaan; tes mengganti dengan dumper palsu.
+        $this->app->bind(DatabaseDumper::class, fn (): DatabaseDumper => MysqldumpDumper::fromConfig());
     }
 }

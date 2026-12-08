@@ -22,6 +22,7 @@ class StockMovement extends Model
         'qty',
         'booking_id',
         'created_by',
+        'note',
         'reversed_at',
     ];
 

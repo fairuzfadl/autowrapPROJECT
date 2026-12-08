@@ -5,8 +5,10 @@ use App\Events\BookingFinished;
 use App\Events\BookingMarkedSelesai;
 use App\Events\BookingRevertedFromSelesai;
 use App\Listeners\CreateWarrantyOnSelesai;
+use App\Listeners\DeductStockOnSelesai;
 use App\Listeners\PrepareFinishedMessage;
 use App\Listeners\RemoveWarrantyOnRevert;
+use App\Listeners\RestoreStockOnRevert;
 use App\Models\MessageLog;
 use App\Models\Reminder;
 use App\Models\Warranty;
@@ -44,17 +46,29 @@ function listenersOf(string $event): array
 }
 
 it('setiap pendengar terdaftar TEPAT SATU kali (ditemukan otomatis, tanpa Event::listen ganda)', function () {
-    expect(listenersOf(BookingMarkedSelesai::class))->toBe([CreateWarrantyOnSelesai::class.'@handle'])
-        ->and(listenersOf(BookingRevertedFromSelesai::class))->toBe([RemoveWarrantyOnRevert::class.'@handle'])
+    // Urutan antarpendengar tidak dijamin; yang dijamin: masing-masing tepat satu kali (duplikat ikut dihitung).
+    expect(listenersOf(BookingMarkedSelesai::class))->toEqualCanonicalizing([
+        CreateWarrantyOnSelesai::class.'@handle',
+        DeductStockOnSelesai::class.'@handle',
+    ])
+        ->and(listenersOf(BookingRevertedFromSelesai::class))->toEqualCanonicalizing([
+            RemoveWarrantyOnRevert::class.'@handle',
+            RestoreStockOnRevert::class.'@handle',
+        ])
         ->and(listenersOf(BookingFinished::class))->toBe([PrepareFinishedMessage::class.'@handle']);
 });
 
-it('pendengar garansi sinkron di dalam transaksi: bukan ShouldQueue dan bukan setelah commit', function (string $listener) {
+it('pendengar garansi dan stok sinkron di dalam transaksi: bukan ShouldQueue dan bukan setelah commit', function (string $listener) {
     $instance = app($listener);
 
     expect($instance)->not->toBeInstanceOf(ShouldQueue::class)
         ->and($instance)->not->toBeInstanceOf(ShouldHandleEventsAfterCommit::class);
-})->with([CreateWarrantyOnSelesai::class, RemoveWarrantyOnRevert::class]);
+})->with([
+    CreateWarrantyOnSelesai::class,
+    RemoveWarrantyOnRevert::class,
+    DeductStockOnSelesai::class,
+    RestoreStockOnRevert::class,
+]);
 
 it('event BookingMarkedSelesai membuat garansi dan pengingat lewat pendengar', function () {
     $booking = ($this->selesai)();

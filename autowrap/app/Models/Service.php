@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Rupiah;
 use Database\Factories\ServiceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -35,6 +36,23 @@ class Service extends Model
     public function prices(): HasMany
     {
         return $this->hasMany(ServicePrice::class);
+    }
+
+    /**
+     * Harga per ukuran mobil sebagai rupiah bulat, mis. ['kecil' => 85000, 'sedang' => 100000, 'besar' => 120000].
+     * Ukuran yang belum punya harga tidak muncul. Memakai relasi `prices` (dimuat bila belum).
+     *
+     * @return array<string, int>
+     */
+    public function priceMap(): array
+    {
+        $map = [];
+
+        foreach ($this->prices as $price) {
+            $map[$price->car_size->value] = Rupiah::fromDecimal($price->price);
+        }
+
+        return $map;
     }
 
     /** @return HasMany<Booking> */

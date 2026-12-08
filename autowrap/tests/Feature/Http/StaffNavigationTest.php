@@ -2,6 +2,8 @@
 
 use App\Enums\ReminderStatus;
 use App\Models\Customer;
+use App\Models\Material;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Http\Support\HttpScenario;
 use Tests\Feature\Services\Support\Scenario;
@@ -302,3 +304,87 @@ it('app.css menampilkan jalur tanpa skrip hanya saat skrip mati dan di bawah 102
     expect($css)->toMatch('/\.nojs-menu\s*\{\s*display:\s*none;\s*\}/')
         ->and($css)->toMatch('/@media \(scripting: none\) and \(max-width: 1023\.98px\) \{\s*\.nojs-menu\s*\{\s*display:\s*block;\s*\}\s*\}/');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Navigasi staf sprint S4: Kalender (S9), Stok (S16) dengan lencana, Layanan (S17), Pengguna (S18), Pengaturan (S19)
+|--------------------------------------------------------------------------
+|
+| Item menu semua peran sudah terdaftar di layout sejak S3 (diuji di atas). Yang baru: lencana Stok dihitung dari bahan di
+| bawah minimum (StaffNav::lowStockCount, satu COUNT per halaman, hanya Kasir dan Pemilik), dan tiap halaman S4 menandai
+| tujuannya sendiri.
+|
+*/
+
+it('lencana Stok menghitung bahan di bawah minimum untuk Pemilik dan Kasir, dan tidak tampil bila tidak ada', function () {
+    $pemilik = Scenario::pemilik();
+    $kasir = Scenario::kasir();
+
+    $kosong = navOf($this->actingAs($pemilik)->get('/pemilik/laporan')->getContent());
+    expect(array_column($kosong['sidebar'], 3, 0)['Stok'])->toBeNull()
+        ->and(array_column($kosong['bar'], 3, 0)['Stok'])->toBeNull();
+
+    // Di bawah minimum: dua bahan. Tepat di batas dan di atas batas tidak dihitung.
+    Material::factory()->create(['stock_qty' => '10.00', 'min_stock' => '50.00']);
+    Material::factory()->create(['stock_qty' => '-2.00', 'min_stock' => '5.00']);
+    Material::factory()->create(['stock_qty' => '50.00', 'min_stock' => '50.00']);
+    Material::factory()->create(['stock_qty' => '500.00', 'min_stock' => '50.00']);
+
+    $nav = navOf($this->actingAs($pemilik)->get('/pemilik/laporan')->getContent());
+    $badge = preg_replace('/\s+/', ' ', trim($nav['dom']->query('//aside//a[@href="/pemilik/stok"]//span[contains(@class, "bg-danger")]')->item(0)->textContent));
+
+    expect(array_column($nav['sidebar'], 3, 0)['Stok'])->toBe('2')
+        ->and(array_column($nav['bar'], 3, 0)['Stok'])->toBe('2')
+        ->and($badge)->toBe('2 bahan menipis');
+
+    // Kasir: tujuannya "Stok menipis" ada di Lainnya, jadi Lainnya ikut memerah dengan angka yang sama.
+    $nav = navOf($this->actingAs($kasir)->get('/kasir/antrean')->getContent());
+    $more = $nav['dom']->query('//button[@aria-controls="menu-lainnya"]//span[contains(@class, "bg-danger")][not(@aria-hidden)]');
+
+    expect(array_column($nav['sidebar'], 3, 0)['Stok menipis'])->toBe('2')
+        ->and(array_column($nav['tray'], 3, 0)['Stok menipis'])->toBe('2')
+        ->and(array_column($nav['nojs'], 3, 0)['Stok menipis'])->toBe('2')
+        ->and($more->length)->toBe(1)
+        ->and(preg_replace('/\s+/', ' ', trim($more->item(0)->textContent)))->toBe('2 butuh perhatian');
+});
+
+it('lencana Stok memakai satu query hitung per halaman untuk Kasir dan Pemilik, dan tidak ada untuk Teknisi', function () {
+    Material::factory()->create(['stock_qty' => '10.00', 'min_stock' => '50.00']);
+
+    $count = function (User $user, string $url): int {
+        $this->actingAs($user)->get($url)->assertOk(); // pemanasan
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($user)->get($url)->assertOk();
+        $queries = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $sql): bool => str_contains($sql, '`materials`'));
+        DB::disableQueryLog();
+
+        return $queries->count();
+    };
+
+    expect($count(Scenario::pemilik(), '/pelanggan'))->toBe(1)
+        ->and($count(Scenario::kasir(), '/pelanggan'))->toBe(1)
+        ->and($count(Scenario::teknisi(), '/teknisi/tugas'))->toBe(0);
+});
+
+it('tiap halaman S4 menandai tujuannya sendiri di bilah samping dan di bilah bawah atau baki Lainnya', function (string $role, string $path, string $label, string $where) {
+    $this->actingAs($role === 'pemilik' ? Scenario::pemilik() : Scenario::kasir());
+
+    $nav = navOf($this->get($path)->getContent());
+    $current = fn (array $items): array => array_column(array_filter($items, fn (array $item): bool => $item[2]), 0);
+
+    expect($current($nav['sidebar']))->toBe([$label])
+        ->and($current($nav['bar']))->toBe($where === 'bar' ? [$label] : [])
+        ->and($current($nav['tray']))->toBe($where === 'tray' ? [$label] : [])
+        ->and($current($nav['nojs']))->toBe($where === 'tray' ? [$label] : []);
+})->with([
+    'Pemilik, laporan' => ['pemilik', '/pemilik/laporan', 'Laporan', 'bar'],
+    'Pemilik, kalender' => ['pemilik', '/kalender', 'Kalender', 'bar'],
+    'Pemilik, stok' => ['pemilik', '/pemilik/stok', 'Stok', 'bar'],
+    'Pemilik, layanan' => ['pemilik', '/pemilik/layanan', 'Layanan', 'tray'],
+    'Pemilik, pengguna' => ['pemilik', '/pemilik/pengguna', 'Pengguna', 'tray'],
+    'Pemilik, pengaturan' => ['pemilik', '/pemilik/pengaturan', 'Pengaturan', 'tray'],
+    'Kasir, kalender' => ['kasir', '/kalender', 'Kalender', 'bar'],
+    'Kasir, stok menipis' => ['kasir', '/peringatan-stok', 'Stok menipis', 'tray'],
+]);

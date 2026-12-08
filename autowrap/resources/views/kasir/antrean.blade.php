@@ -3,7 +3,7 @@
   (diam saat dialog atau menu terbuka, atau tab tersembunyi) dan mengelola filter ringkasan, menu ⋯, dan dialog.
   Tanpa JS: semua tombol tahap adalah formulir PATCH biasa, filter adalah formulir GET, menu ⋯ diganti tautan Detail,
   dan lembar walk-in tampil sebagai bagian halaman.
-  Tombol "Kalender" (04-UIUX-FLOW F5) belum ada: S9 dibangun di sprint berikutnya, jadi disembunyikan, bukan tombol mati.
+  Tombol "Kalender" (04-UIUX-FLOW F5) membuka S9 (jadwal per area); "+ Walk-in" tetap satu-satunya tombol utama.
 --}}
 @php
     $filters = ['menunggu' => 'Menunggu', 'dikerjakan' => 'Dikerjakan', 'qc' => 'QC', 'selesai' => 'Selesai', 'diambil' => 'Diambil', 'late' => 'Terlambat'];
@@ -34,6 +34,7 @@
                 <span class="text-base font-semibold text-ink-2">{{ $dayLabel }}</span>
             </h1>
             <div class="flex flex-wrap items-center gap-2">
+                <x-button variant="secondary" :href="route('kalender')"><x-icon name="calendar" />Kalender</x-button>
                 @if ($walkInBlocked)
                     <x-button disabled>+ Walk-in</x-button>
                 @else

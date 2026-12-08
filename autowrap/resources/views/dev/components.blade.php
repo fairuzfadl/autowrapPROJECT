@@ -73,6 +73,7 @@
                 <x-late-badge />
             </div>
             <div class="flex flex-wrap items-center gap-3">
+                <x-plate number="D 1234 ABC" size="sm" />
                 <x-plate number="D 1234 ABC" />
                 <x-plate number="B 9 XYZ" size="lg" />
             </div>

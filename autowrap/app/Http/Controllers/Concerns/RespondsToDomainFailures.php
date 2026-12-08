@@ -30,7 +30,7 @@ trait RespondsToDomainFailures
             return $action();
         } catch (SlotTakenException $e) {
             return redirect($backTo)
-                ->withInput()
+                ->withInput($this->flashableInput())
                 ->with('slot_taken', [
                     'message' => $e->getMessage(),
                     'times' => array_column($e->nearestSlots, 'time'),
@@ -43,8 +43,19 @@ trait RespondsToDomainFailures
         } catch (ValidationException $e) {
             return redirect($backTo)
                 ->withErrors($e->errors())
-                ->withInput()
+                ->withInput($this->flashableInput())
                 ->with('open_dialog', $dialog);
         }
+    }
+
+    /**
+     * Isian yang boleh dikembalikan ke formulir setelah ditolak. withInput() tidak menyaring kata sandi (hanya penangan
+     * galat bawaan Laravel yang menyaringnya), padahal sesi disimpan di basis data: kata sandi tidak boleh ikut tersimpan.
+     *
+     * @return array<string, mixed>
+     */
+    protected function flashableInput(): array
+    {
+        return request()->except(['password', 'password_confirmation', 'current_password']);
     }
 }

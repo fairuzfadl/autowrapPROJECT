@@ -11,6 +11,8 @@
     required  bool     sets the required attribute
     size      md | lg  lg = 56px height (teknisi)
     id        string|null   defaults to the name
+    restore   bool     default true. false ignores old() and the error bag, for one of several same-name fields on a page
+                       (see <x-textarea>): S18/S19 rename forms, one per row
   Passthrough: inputmode, autocomplete, autocapitalize, placeholder, maxlength, pattern, ...
   Use <form novalidate> and server validation so error text is Indonesian.
 --}}
@@ -25,14 +27,15 @@
     'required' => false,
     'size' => 'md',
     'id' => null,
+    'restore' => true,
 ])
 
 @php
     $id = $id ?: $name;
     $bag = $errors ?? new \Illuminate\Support\ViewErrorBag;
-    $message = $error ?? $bag->first($name);
+    $message = $error ?? ($restore ? $bag->first($name) : null);
     $isPassword = $type === 'password';
-    $current = $isPassword ? null : old($name, $value);
+    $current = $isPassword ? null : ($restore ? old($name, $value) : $value);
     $describedBy = trim(($help ? $id.'-help ' : '').($message ? $id.'-error' : ''));
     $inputClasses = 'block w-full rounded-control border bg-surface-raised px-3 py-2 text-base text-ink placeholder:text-ink-2 '
         .($size === 'lg' ? 'touch-lg' : 'touch').' '

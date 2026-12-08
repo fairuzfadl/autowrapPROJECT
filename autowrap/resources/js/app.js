@@ -8,6 +8,8 @@ import './queue-board';
 import './tech-tasks';
 import './status-page';
 import './walk-in';
+import './service-form';
+import './calendar';
 
 window.Alpine = Alpine;
 Alpine.start();
