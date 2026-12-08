@@ -2,7 +2,7 @@
 
 Status: proposed
 Owner: Pemilik 317 Autowrap (konfirmasi), UI/UX Designer (Noval); usulan tim Kelompok 20
-Last updated: 2026-12-01
+Last updated: 2026-12-08 (sprint S3: nota, garansi, pengingat, pelanggan, cek status)
 Sources inspected: docs/04-UIUX-FLOW.md (bagian 1-3, 5-9, arah desain bagian 2 adalah sumber tunggal), SRS v1.0, SDD v1.1; package.json (Tailwind CSS v3.4, Vite 6, Laravel Vite plugin); scripts/palette.py report. Tidak ada logo atau warna merek dari mitra pada saat ini.
 
 Dokumen ini merangkum 04-UIUX-FLOW.md bagian 2 untuk dipakai langsung oleh kode. Bila keduanya berbeda, 04-UIUX-FLOW.md yang berlaku sampai dokumen ini dikonfirmasi.
@@ -96,6 +96,10 @@ Grid: intrinsik; Tailwind spacing default.
 Content widths: publik 640 px (tablet), 1024 px dua kolom untuk S2; staf mengisi sisa lebar.
 Density strategy: kasir tabel padat 14 px; teknisi target 56 px; pelanggan satu langkah per layar.
 Navigation: sesuai 04-UIUX-FLOW 3 "Navigasi staf"; `aria-current="page"` pada item aktif; badge angka pada Stok bila ada bahan di bawah minimum.
+Navigation S3: Kasir = Antrean, Kalender, Pelanggan di bar utama; Garansi, Pengingat, Stok menipis di "Lainnya". Pemilik = Pelanggan di "Lainnya" (hanya Pemilik boleh menghapus data pribadi, dan aksinya ada di profil pelanggan); Pemilik dan Teknisi tidak punya Garansi atau Pengingat. Badge angka: Stok merah (butuh perhatian), Pengingat warna aksi (hitungan tugas hari ini, bukan alarm); "Lainnya" menjumlahkan isinya dan merah bila ada yang merah. Hanya Kasir yang menghitung pengingat (satu query COUNT per halaman).
+Tanpa skrip (S3): "Lainnya" dan menu akun adalah menu Alpine, jadi keduanya `data-js-only`. `<nav aria-label="Menu lainnya" class="nojs-menu">` di bawah bilah atas memuat tujuan "Lainnya" (dengan badge dan `aria-current`) dan "Keluar" sebagai tautan dan formulir biasa; app.css menampilkannya hanya pada `@media (scripting: none) and (max-width: 1023.98px)` (bilah samping sudah memuat semuanya di atas itu). Browser yang belum mengenal fitur media `scripting` (sebelum Chrome 120, Firefox 113, Safari 17) tetap memakai menu Alpine seperti sebelumnya.
+Halaman token publik (S4 status, S20 nota): satu kolom, `noindex`, header privasi (`Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`) pada halaman, PDF, dan 404. Token tidak dikenal, salah bentuk, atau huruf besar-kecil terbalik dijawab satu 404 ramah yang sama.
+Privasi S20 (keputusan): nota publik hanya memuat yang juga tertulis di PDF: nama pelanggan, plat, rincian, pembayaran. Tanpa nomor WhatsApp, nama staf pencatat, id internal, atau token pelacakan; `ReceiptPresenter::forPublic` tidak pernah membentuk kolom itu, jadi tidak ada yang "disembunyikan" di tampilan. Angka halaman dan PDF dari sumber yang sama.
 Responsive collapse: 360-767 satu kolom, 768-1023 satu kolom maks 640 px (publik), >= 1024 sidebar. Lebar minimum 360 px tanpa gulir horizontal.
 
 ## 8. Component language
@@ -111,6 +115,14 @@ Menus: tombol dengan `aria-expanded`; Esc menutup dan mengembalikan fokus.
 Modals: `<dialog>` native hanya untuk alasan wajib dan konfirmasi destruktif; formulir walk-in = bottom sheet di HP, panel samping >= 1024 px.
 Component library: custom (Blade anonymous components + Tailwind v3); token memakai CSS custom properties.
 Effect components: none.
+Label status (S3): `<x-status-label tone icon>` untuk status selain tahap (Aktif/Kedaluwarsa, status keluhan, "Terlambat N hari"); `<x-invoice-status>` membungkusnya untuk Lunas/Dibayar sebagian/Belum dibayar. Ikon + teks, `rounded-control` (pil tetap hanya untuk tahap), nada netral/sukses/peringatan/bahaya/info memakai pasangan warna `<x-alert>`.
+Textarea (S3): `<x-textarea>` setara `<x-input>`; prop `restore="false"` (juga di `<x-select>`) untuk halaman dengan banyak formulir bernama sama (S14): galat dan isian lama hanya jatuh di formulir yang dikirim (`_form`), baris yang dikirim terbuka (`_garansi`), pencarian dan filter ikut kembali (`q`, `saring`).
+Daftar dengan tindakan per baris (S14): `<details>` per baris ("Catat keluhan" atau "Keluhan (n)"), jalan tanpa JS; pesan hasil tampil di dalam barisnya, bukan di atas halaman. Jangkar `#garansi-{id}` memakai `scroll-mt-12 lg:scroll-mt-0` agar baris tidak tertutup bilah atas di HP. Filter berupa tombol `aria-pressed` dalam formulir GET.
+Kirim WhatsApp: pada baris Selesai (S6) adalah formulir POST yang dibuka di tab baru (server mencatat Terkirim lalu mengalihkan ke wa.me; tanpa `loadingText`, karena itu menjeda polling papan). Di S15 tautan wa.me dan "Tandai terkirim" dua langkah terpisah: Kasir yang mengirim, jadi tanda terkirim baru dipasang saat ditekan. Nama tombol menyebut tab baru dan tujuannya untuk pembaca layar.
+Konfirmasi destruktif (S13 "Hapus data pribadi", hanya Pemilik): `<dialog role="alertdialog">` menyebut akibatnya satu per satu dan "Tindakan ini tidak dapat dibatalkan."; pemicu dan tombol konfirmasi sama-sama merah garis luar, "Batal" di sisi lain. Tanpa JS dialog tampil sebagai bagian halaman (`data-nojs-show`).
+Ikon tambahan: download, send, file-text, contact (set dan gaya garis yang sama). `<x-booking-code :copy="false">` untuk halaman yang tidak boleh menyalin kode; tombol salin dan pesan statusnya `data-js-only`, kodenya sendiri tetap tampil tanpa JS.
+Fokus ke galat: `forms.js` memfokuskan `[aria-invalid="true"]` pertama saat `DOMContentLoaded` dan sekali lagi setelah `load`, hanya bila belum ada elemen yang berfokus. Setelah pengalihan ke jangkar (`#cek-status`, `#garansi-{id}`), browser melepas fokus elemen yang tidak bisa difokus tepat setelah `DOMContentLoaded`, jadi pemasangan pertama saja tidak cukup.
+Istilah baku (CP-10): Nota (bukan faktur), Keluhan (bukan klaim; hanya teks nota untuk pelanggan, yang sama dengan PDF, menyebut "klaim garansi"), Pengingat, Garansi, Pelanggan, Hapus data pribadi, Tandai terkirim, Lewati, Cek status. Satu kata untuk satu aksi.
 
 ## 9. Motion
 
@@ -136,6 +148,10 @@ Offline: sama dengan partial data untuk S6; S2 menyimpan isian.
 Permission denied: halaman E403 dengan tombol kembali sesuai peran.
 Success: `<x-alert variant="success">` atau label tahap berubah.
 Disabled: tombol nonaktif selalu disertai alasan tertulis di dekatnya, bukan hanya tooltip.
+Pembatasan (E429): halaman "Terlalu banyak percobaan" menyebut jeda dari `Retry-After` (detik) dan tombol kembali ke cek status; isian yang sudah diketik tidak dibuka lagi. Cek status dibatasi 5 percobaan per menit per IP, termasuk percobaan yang benar.
+Cek status gagal (T-311): satu kalimat untuk semua sebab ("Kode atau nomor tidak cocok."), kedua isian ditandai tidak valid dan merujuk ke satu pesan, isian tetap terisi, alamat tujuan tidak memuat kode atau digit; isian kosong dijawab terpisah karena tidak membuka data apa pun.
+Pembayaran dan nota (S12): melebihi sisa = galat di bawah kolom jumlah dengan isian tetap; Lunas menyembunyikan formulir; Batal memblokir pembayaran dengan alasan tertulis; menerbitkan nota dua kali tidak menggandakan.
+Daftar kosong S3: Pelanggan ("Belum ada pelanggan" dan "Tidak ada pelanggan yang cocok" dengan jalan keluar), Garansi ("Belum ada garansi"), Pengingat ("Tidak ada pengingat yang siap dikirim"). Daftar dibatasi (25 pelanggan, 100 garansi) dengan keterangan "Menampilkan N ... Persempit pencarian".
 
 ## 12. Explicit project bans
 

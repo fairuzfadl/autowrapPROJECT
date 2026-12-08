@@ -2,10 +2,15 @@
 
 namespace App\Http\Presenters;
 
+use App\Enums\MessageStatus;
+use App\Enums\MessageType;
 use App\Enums\PhotoType;
 use App\Enums\Stage;
 use App\Models\Booking;
 use App\Models\BookingPhoto;
+use App\Models\MessageLog;
+use App\Services\NotificationService;
+use App\Support\WhatsAppLink;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -28,8 +33,14 @@ final class QueueRowPresenter
             ->pluck('booking_id')
             ->flip();
 
+        // Satu query untuk seluruh papan: catatan pesan "selesai" terakhir tiap pesanan Selesai, bukan satu per baris.
+        $finishedIds = $bookings->filter(fn (Booking $booking): bool => $booking->stage === Stage::Selesai)->modelKeys();
+        $finishedLogs = $finishedIds === []
+            ? collect()
+            : app(NotificationService::class)->latestLogs($finishedIds, MessageType::Selesai);
+
         return $bookings
-            ->map(fn (Booking $booking): array => $this->row($booking, $withAfterPhoto->has($booking->id)))
+            ->map(fn (Booking $booking): array => $this->row($booking, $withAfterPhoto->has($booking->id), $finishedLogs->get($booking->id)))
             ->values()
             ->all();
     }
@@ -37,7 +48,7 @@ final class QueueRowPresenter
     /**
      * @return array<string, mixed>
      */
-    public function row(Booking $booking, bool $hasAfterPhoto): array
+    public function row(Booking $booking, bool $hasAfterPhoto, ?MessageLog $finishedLog = null): array
     {
         $stage = $booking->stage;
 
@@ -58,6 +69,30 @@ final class QueueRowPresenter
             'advance_label' => StageActions::advanceLabel($stage),
             'warn_after_photo' => StageActions::warnsAboutAfterPhoto($stage, auth()->user()->role, $hasAfterPhoto),
             'ctx' => $this->context($booking, $hasAfterPhoto),
+            'wa' => $this->whatsapp($booking, $finishedLog),
+        ];
+    }
+
+    /**
+     * Tombol "Kirim WhatsApp" baris Selesai (T-306, FR-09.1): apakah pelanggan dapat dihubungi dan kapan pesan terakhir
+     * terkirim. Null untuk tahap lain. Tautan wa.me sengaja tidak ada di sini: server membuatnya saat tombol ditekan.
+     *
+     * @return array{url: string, reachable: bool, sent: bool, sent_at: string|null}|null
+     */
+    private function whatsapp(Booking $booking, ?MessageLog $log): ?array
+    {
+        if ($booking->stage !== Stage::Selesai) {
+            return null;
+        }
+
+        $customer = $booking->customer;
+        $sent = $log !== null && $log->status === MessageStatus::Terkirim;
+
+        return [
+            'url' => route('bookings.whatsapp', $booking),
+            'reachable' => $customer->deleted_at === null && WhatsAppLink::isValidNumber($customer->whatsapp),
+            'sent' => $sent,
+            'sent_at' => $sent && $log->sent_at !== null ? LocalTime::clock($log->sent_at) : null,
         ];
     }
 
@@ -90,6 +125,7 @@ final class QueueRowPresenter
                 'technician' => route('bookings.technician', $booking),
                 'cancel' => route('bookings.cancel', $booking),
                 'detail' => route('kasir.pesanan.show', $booking),
+                'invoice' => route('kasir.nota.show', $booking),
                 'reschedule' => route('kasir.pesanan.show', ['booking' => $booking, 'buka' => 'ubah-jam']),
                 'area' => route('kasir.pesanan.show', ['booking' => $booking, 'buka' => 'pindah-area']),
             ],

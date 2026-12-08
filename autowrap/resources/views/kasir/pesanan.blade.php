@@ -100,11 +100,40 @@
             </ul>
         </section>
 
+        {{-- Nota (S12, FR-12): "Buat nota" membuat nota lalu membuka S12; bila nota sudah ada tombolnya menjadi "Lihat nota". --}}
+        <section aria-labelledby="judul-nota" class="mt-6 rounded-card border border-line bg-surface-raised p-4 sm:p-5">
+            <h2 id="judul-nota" class="text-lg font-bold">Nota dan pembayaran</h2>
+            @if ($invoice)
+                <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <p class="font-mono text-base font-medium">{{ $invoice->invoice_number }}</p>
+                    <x-invoice-status :status="$balance->status" />
+                    <p class="text-base text-ink-2">Sisa tagihan <x-money :amount="$balance->remaining" class="font-semibold text-ink" /></p>
+                </div>
+                <div class="mt-3">
+                    <x-button :href="route('kasir.nota.show', $booking)" variant="secondary">Lihat nota<span class="sr-only"> {{ $invoice->invoice_number }}</span></x-button>
+                </div>
+            @elseif ($stage->value === 'batal')
+                <p class="mt-2 text-base text-ink-2">Pesanan ini dibatalkan, jadi nota tidak dapat dibuat.</p>
+                <div class="mt-3"><x-button variant="secondary" disabled>Buat nota</x-button></div>
+            @else
+                <p class="mt-2 text-base text-ink-2">
+                    Belum ada nota. Total tagihan <x-money :amount="$booking->price" class="font-semibold text-ink" />, mengikuti harga saat pesanan dibuat.
+                </p>
+                <form method="POST" action="{{ route('bookings.invoice.store', $booking) }}" class="mt-3">
+                    @csrf
+                    <x-button type="submit" variant="secondary" loadingText="Membuat nota...">Buat nota</x-button>
+                </form>
+            @endif
+        </section>
+
         <section aria-labelledby="ringkasan" class="mt-6 rounded-card border border-line bg-surface-raised p-4 sm:p-5">
             <h2 id="ringkasan" class="text-lg font-bold">Ringkasan pesanan</h2>
             <div class="mt-3"><x-booking-code :code="$booking->booking_code" /></div>
             <dl class="mt-4 grid gap-x-6 gap-y-3 text-base sm:grid-cols-2">
-                <div><dt class="text-sm text-ink-2">Pelanggan</dt><dd class="font-semibold">{{ $booking->customer->name }}</dd></div>
+                <div>
+                    <dt class="text-sm text-ink-2">Pelanggan</dt>
+                    <dd class="font-semibold"><a href="{{ route('pelanggan.show', $booking->customer) }}" class="underline underline-offset-2 hover:text-action">{{ $booking->customer->name }}</a></dd>
+                </div>
                 <div><dt class="text-sm text-ink-2">WhatsApp</dt><dd class="tnum font-semibold">{{ $booking->customer->whatsapp }}</dd></div>
                 <div><dt class="text-sm text-ink-2">Layanan</dt><dd class="font-semibold">{{ $booking->service->name }}</dd></div>
                 <div><dt class="text-sm text-ink-2">Ukuran mobil</dt><dd class="font-semibold">{{ $booking->car_size->label() }}</dd></div>

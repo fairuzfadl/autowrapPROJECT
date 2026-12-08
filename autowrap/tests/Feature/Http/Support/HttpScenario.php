@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Support;
 
+use App\Enums\ClaimStatus;
 use App\Enums\PhotoType;
 use App\Enums\Stage;
 use App\Models\Booking;
@@ -9,13 +10,19 @@ use App\Models\BookingPhoto;
 use App\Models\Customer;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\Warranty;
+use App\Models\WarrantyClaim;
 use App\Services\PhotoService;
+use DOMDocument;
+use DOMXPath;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
 use Tests\Feature\Services\Support\Scenario;
 
 /**
- * Pembantu tes lapisan HTTP sprint S2 (papan, walk-in, detail, tugas teknisi, foto, status publik).
+ * Pembantu tes lapisan HTTP sprint S2 (papan, walk-in, detail, tugas teknisi, foto, status publik) dan S3 (nota,
+ * garansi, pengingat, pelanggan).
  * Dasarnya Scenario (tests/Feature/Services/Support); di sini hanya yang khas HTTP: berkas unggahan,
  * pesanan dengan plat yang bisa dicari di HTML, dan tabel rute berperan.
  */
@@ -52,19 +59,37 @@ final class HttpScenario
             'photos.destroy' => ['delete', ['kasir', 'teknisi']],
             'photos.show' => ['get', ['kasir', 'teknisi', 'pemilik']],
             'pemilik.laporan' => ['get', ['pemilik']],
+            // Sprint S3
+            'kasir.nota.show' => ['get', ['kasir']],
+            'bookings.invoice.store' => ['post', ['kasir']],
+            'invoices.payments.store' => ['post', ['kasir']],
+            'bookings.whatsapp' => ['post', ['kasir']],
+            'garansi.index' => ['get', ['kasir']],
+            'garansi.keluhan.store' => ['post', ['kasir']],
+            'garansi.keluhan.update' => ['patch', ['kasir']],
+            'pengingat.index' => ['get', ['kasir']],
+            'pengingat.terkirim' => ['post', ['kasir']],
+            'pengingat.lewati' => ['post', ['kasir']],
+            'pelanggan.index' => ['get', ['kasir', 'pemilik']],
+            'pelanggan.show' => ['get', ['kasir', 'pemilik']],
+            'pelanggan.anonimkan' => ['post', ['pemilik']],
         ];
     }
 
     /**
      * URL (relatif) rute bernama, dengan hanya parameter yang memang dipakai rute itu.
+     *
+     * @param  array<string, Model|int|string>  $params  parameter lain (invoice, customer, warranty, claim, reminder);
+     *                                                   model dipakai id-nya
      */
-    public static function url(string $name, ?Booking $booking = null, ?BookingPhoto $photo = null): string
+    public static function url(string $name, ?Booking $booking = null, ?BookingPhoto $photo = null, array $params = []): string
     {
         $needed = Route::getRoutes()->getByName($name)->parameterNames();
         $values = array_filter([
             'booking' => $booking?->id,
             'photo' => $photo?->id,
             'trackingToken' => $booking?->tracking_token,
+            ...array_map(static fn (Model|int|string $value): int|string => $value instanceof Model ? $value->getKey() : $value, $params),
         ], static fn (mixed $value): bool => $value !== null);
 
         return route($name, array_intersect_key($values, array_flip($needed)), false);
@@ -120,6 +145,38 @@ final class HttpScenario
             'technician_id' => $technician?->id,
             ...$attributes,
         ], $stage);
+    }
+
+    /**
+     * Garansi pesanan dengan tanggal tetap (bawaan masih berlaku pada NOW: 1 s.d. 31 Des 2026).
+     */
+    public static function warranty(Booking $booking, string $start = '2026-12-01', string $end = '2026-12-31'): Warranty
+    {
+        return Warranty::query()->create(['booking_id' => $booking->id, 'start_date' => $start, 'end_date' => $end]);
+    }
+
+    public static function claim(Warranty $warranty, string $complaint = 'Cat mengelupas di pintu kiri', ClaimStatus $status = ClaimStatus::Baru, ?string $note = null): WarrantyClaim
+    {
+        return WarrantyClaim::query()->create([
+            'warranty_id' => $warranty->id,
+            'complaint' => $complaint,
+            'status' => $status,
+            'handling_note' => $note,
+        ]);
+    }
+
+    /**
+     * Isi halaman sebagai pohon DOM untuk pemeriksaan per bagian (mis. satu baris di antara banyak formulir bernama sama).
+     */
+    public static function dom(string $html): DOMXPath
+    {
+        $document = new DOMDocument;
+        $previous = libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="utf-8"?>'.$html);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        return new DOMXPath($document);
     }
 
     /**

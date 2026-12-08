@@ -312,6 +312,7 @@ it('baris papan membawa semua yang dibutuhkan tampilan, menu, dan dialog', funct
             'technician' => route('bookings.technician', $booking),
             'cancel' => route('bookings.cancel', $booking),
             'detail' => route('kasir.pesanan.show', $booking),
+            'invoice' => route('kasir.nota.show', $booking),
             'reschedule' => route('kasir.pesanan.show', ['booking' => $booking, 'buka' => 'ubah-jam']),
             'area' => route('kasir.pesanan.show', ['booking' => $booking, 'buka' => 'pindah-area']),
         ]);

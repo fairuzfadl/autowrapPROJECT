@@ -26,6 +26,15 @@ beforeEach(function () {
     $this->technician = Scenario::teknisi();
     $this->booking = HttpScenario::booking('2026-12-07 10:00', technician: $this->technician);
     $this->photo = HttpScenario::photo($this->booking);
+
+    // Rute sprint S3 membutuhkan nota, garansi dan keluhan, pengingat, dan pelanggan yang nyata.
+    $this->params = [
+        'invoice' => Scenario::invoice($this->booking),
+        'customer' => $this->booking->customer,
+        'warranty' => $warranty = HttpScenario::warranty($this->booking),
+        'claim' => HttpScenario::claim($warranty),
+        'reminder' => Scenario::reminder(),
+    ];
 });
 
 dataset('rute staf', function () {
@@ -43,13 +52,13 @@ dataset('akses rute', function () {
 });
 
 it('mengarahkan tamu ke /login pada setiap rute staf', function (string $name, string $method) {
-    $this->{$method}(HttpScenario::url($name, $this->booking, $this->photo))->assertRedirect('/login');
+    $this->{$method}(HttpScenario::url($name, $this->booking, $this->photo, $this->params))->assertRedirect('/login');
 })->with('rute staf');
 
 it('hanya peran yang berhak yang lolos: peran lain mendapat 403', function (string $name, string $method, string $role, bool $allowed) {
     $actor = $role === 'teknisi' ? $this->technician : User::factory()->{$role}()->create();
 
-    $response = $this->actingAs($actor)->{$method}(HttpScenario::url($name, $this->booking, $this->photo));
+    $response = $this->actingAs($actor)->{$method}(HttpScenario::url($name, $this->booking, $this->photo, $this->params));
 
     if ($allowed) {
         expect($response->getStatusCode())->toBeLessThan(500)->not->toBeIn([401, 403, 404, 419]);

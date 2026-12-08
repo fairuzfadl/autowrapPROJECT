@@ -4,19 +4,24 @@ namespace Tests\Feature\Services\Support;
 
 use App\Enums\BookingSource;
 use App\Enums\CarSize;
+use App\Enums\ReminderStatus;
 use App\Enums\Stage;
 use App\Models\Booking;
 use App\Models\BookingStageLog;
+use App\Models\Customer;
+use App\Models\Invoice;
+use App\Models\Reminder;
 use App\Models\Service;
 use App\Models\ServicePrice;
 use App\Models\User;
 use App\Models\WorkArea;
 use App\Services\BookingService;
+use App\Services\InvoiceService;
 use App\Support\BusinessSettings;
 use Carbon\CarbonImmutable;
 
 /**
- * Pembantu data tes sprint S2 (antrean, jadwal, foto). Semua waktu Asia/Jakarta.
+ * Pembantu data tes sprint S2 (antrean, jadwal, foto) dan S3 (nota, garansi, pengingat). Semua waktu Asia/Jakarta.
  */
 final class Scenario
 {
@@ -147,5 +152,62 @@ final class Scenario
             'end_at' => $at->addMinutes($minutes),
             ...$attributes,
         ], $stage);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Sprint S3: nota, garansi, pengingat
+    // ---------------------------------------------------------------------------------------------
+
+    /**
+     * Layanan bergaransi $warrantyDays hari dengan pengingat tiap $reminderDays hari (null = tanpa pengingat).
+     */
+    public static function warrantyService(
+        int $warrantyDays = 30,
+        ?int $reminderDays = 90,
+        string $price = '350000.00',
+        string $name = 'Coating',
+    ): Service {
+        $service = self::service(60, $price, $name);
+        $service->update(['warranty_days' => $warrantyDays, 'reminder_interval_days' => $reminderDays]);
+
+        return $service;
+    }
+
+    /**
+     * Pesanan mentah berharga $price rupiah (harga salinan pesanan, dasar total nota). Bawaan layanan tanpa garansi.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public static function pricedBooking(int $price = 350000, ?Service $service = null, ?Stage $stage = null, array $attributes = []): Booking
+    {
+        return self::rawBooking([
+            'price' => $price,
+            ...($service !== null ? ['service_id' => $service->id] : []),
+            ...$attributes,
+        ], $stage);
+    }
+
+    /**
+     * Nota yang diterbitkan Kasir untuk pesanan (Kasir baru bila tidak diberikan).
+     */
+    public static function invoice(Booking $booking, ?User $kasir = null): Invoice
+    {
+        return app(InvoiceService::class)->issueInvoice($booking, $kasir ?? self::kasir());
+    }
+
+    /**
+     * Pengingat jatuh tempo $due ('Y-m-d') untuk pesanan Diambil milik $customer (pelanggan baru yang menyetujui
+     * pengingat bila tidak diberikan), layanan bergaransi dengan interval $interval hari.
+     */
+    public static function reminder(
+        string $due = '2026-12-07',
+        ?Customer $customer = null,
+        ReminderStatus $status = ReminderStatus::Menunggu,
+        int $interval = 90,
+    ): Reminder {
+        $customer ??= Customer::factory()->withReminderConsent()->create();
+        $booking = self::pricedBooking(350000, self::warrantyService(30, $interval), Stage::Diambil, ['customer_id' => $customer->id]);
+
+        return Reminder::query()->create(['booking_id' => $booking->id, 'due_date' => $due, 'status' => $status]);
     }
 }

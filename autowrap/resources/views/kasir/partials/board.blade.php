@@ -57,16 +57,14 @@
                             </div>
                         </td>
                         <td class="py-3 pl-2 pr-4">
-                            <div class="flex flex-wrap items-start justify-end gap-2">
-                                @if ($row['advance_label'])
-                                    @include('kasir.partials.advance-form', ['row' => $row, 'key' => 't'])
-                                @endif
-                                {{-- S3 (R1-R2): tombol "Kirim WhatsApp" dan statusnya ("Terkirim 10.42 · Kirim ulang") dipasang di sini
-                                     untuk baris Selesai setelah NotificationService ada. Slot ini sengaja kosong di S2. --}}
-                                @if ($row['stage'] === 'selesai')
-                                    <span data-slot="whatsapp" hidden></span>
-                                @endif
-                                @include('kasir.partials.row-menu', ['row' => $row, 'key' => 't'])
+                            <div class="flex flex-col items-end gap-2">
+                                <div class="flex flex-wrap items-start justify-end gap-2">
+                                    @if ($row['advance_label'])
+                                        @include('kasir.partials.advance-form', ['row' => $row, 'key' => 't'])
+                                    @endif
+                                    @include('kasir.partials.row-menu', ['row' => $row, 'key' => 't'])
+                                </div>
+                                @include('kasir.partials.whatsapp', ['row' => $row, 'key' => 't'])
                             </div>
                         </td>
                     </tr>
@@ -107,11 +105,13 @@
                     @else
                         <span class="flex-1 text-sm text-ink-2">Tidak ada tahap berikutnya.</span>
                     @endif
-                    @if ($row['stage'] === 'selesai')
-                        <span data-slot="whatsapp" hidden></span>
-                    @endif
                     @include('kasir.partials.row-menu', ['row' => $row, 'key' => 'l'])
                 </div>
+                @if ($row['wa'] !== null)
+                    <div class="mt-3 border-t border-line pt-3">
+                        @include('kasir.partials.whatsapp', ['row' => $row, 'key' => 'l'])
+                    </div>
+                @endif
             </li>
         @endforeach
     </ul>

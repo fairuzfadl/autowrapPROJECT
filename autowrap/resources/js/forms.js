@@ -38,7 +38,13 @@ window.addEventListener('pageshow', (event) => {
 
 // After a failed submit the server re-renders the form with aria-invalid fields:
 // move focus to the first one so keyboard and screen-reader users land on the problem.
-document.addEventListener('DOMContentLoaded', () => {
+// Error redirects can carry a #fragment (a section or a list row). A browser that scrolls to a
+// fragment whose target is not focusable clears focus after DOMContentLoaded, so the focus is
+// applied again once the page has loaded, and only while nothing else holds it.
+function focusFirstInvalid() {
     if (document.activeElement && document.activeElement !== document.body) return;
     document.querySelector('[aria-invalid="true"]')?.focus();
-});
+}
+
+document.addEventListener('DOMContentLoaded', focusFirstInvalid);
+window.addEventListener('load', () => setTimeout(focusFirstInvalid, 0));

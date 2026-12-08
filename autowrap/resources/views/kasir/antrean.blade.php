@@ -107,6 +107,8 @@
                 class="touch flex w-full items-center rounded-control px-3 py-2 text-left text-base font-semibold text-ink hover:bg-surface-sunken">Mundur tahap</button>
             <button type="button" role="menuitem" tabindex="-1" x-show="menu.ctx && menu.ctx.canCancel" x-on:click="chooseReason('batalkan')"
                 class="touch flex w-full items-center rounded-control px-3 py-2 text-left text-base font-semibold text-danger hover:bg-danger-bg">Batalkan</button>
+            <a role="menuitem" tabindex="-1" x-bind:href="menu.ctx ? menu.ctx.urls.invoice : '#'"
+                class="touch flex w-full items-center rounded-control px-3 py-2 text-base font-semibold text-ink hover:bg-surface-sunken">Nota dan pembayaran</a>
             <a role="menuitem" tabindex="-1" x-bind:href="menu.ctx ? menu.ctx.urls.detail : '#'"
                 class="touch flex w-full items-center rounded-control px-3 py-2 text-base font-semibold text-ink hover:bg-surface-sunken">Detail dan riwayat</a>
         </div>

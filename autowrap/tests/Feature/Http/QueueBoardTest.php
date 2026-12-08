@@ -125,12 +125,19 @@ it('Tugaskan untuk yang belum punya teknisi, nama depan untuk yang sudah, Tanpa 
         });
 });
 
-it('menyisakan tempat tombol WhatsApp untuk S3 tanpa membangunnya', function () {
-    boardBooking('2026-12-07 08:00', Stage::Selesai, plate: 'D 3333 CC');
+it('menampilkan Kirim WhatsApp hanya pada baris Selesai (tempat kosong sprint S2 sudah diisi T-306)', function () {
+    boardBooking('2026-12-07 08:00', Stage::Menunggu, plate: 'D 1111 AA');
+    boardBooking('2026-12-07 09:00', Stage::Selesai, plate: 'D 3333 CC');
 
-    $this->get('/kasir/antrean')
-        ->assertSee('data-slot="whatsapp"', false)
-        ->assertDontSee('Kirim WhatsApp');
+    $page = $this->get('/kasir/antrean');
+
+    $page->assertSee('Kirim WhatsApp')
+        ->assertDontSee('data-slot="whatsapp"', false)
+        ->assertViewHas('rows', function (array $rows): bool {
+            $byPlate = collect($rows)->keyBy('plate');
+
+            return $byPlate['D 1111 AA']['wa'] === null && $byPlate['D 3333 CC']['wa']['reachable'] === true;
+        });
 });
 
 it('memberi setiap baris jangkar untuk kilatan dan tautan dalam', function () {

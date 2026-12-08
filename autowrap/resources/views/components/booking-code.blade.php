@@ -2,11 +2,12 @@
   Booking code in mono on the accent (lakban) background, with a copy button.
   Props:
     code  string  required, e.g. "BK-261207-7K3P"
+    copy  bool    default true. false shows the code alone (pages that only identify the booking, such as S12 and S20).
   The accent color is reserved for this and the selected slot (04-UIUX-FLOW 2.4).
   Clipboard needs a secure context (https or localhost); if copying fails the text is selected so the
   user can copy by hand.
 --}}
-@props(['code'])
+@props(['code', 'copy' => true])
 
 <div {{ $attributes->merge(['class' => 'inline-flex flex-col items-start gap-2']) }}
     x-data="{
@@ -32,12 +33,14 @@
         },
     }">
     <p class="rounded-control bg-accent px-3 py-1.5 font-mono text-2xl font-medium tracking-wide text-accent-on" x-ref="code">{{ $code }}</p>
-    <button type="button" class="touch inline-flex items-center gap-2 rounded-control border border-action bg-surface-raised px-4 py-2 font-semibold text-action transition-colors duration-fast hover:bg-primary-50 hover:text-action-hover" x-on:click="copy()">
-        <span x-show="! copied" class="inline-flex items-center gap-2"><x-icon name="copy" />Salin kode</span>
-        <span x-show="copied" x-cloak class="inline-flex items-center gap-2"><x-icon name="check" />Tersalin</span>
-    </button>
-    <p role="status" class="text-sm text-ink-2">
-        <span x-show="copied" x-cloak>Kode booking tersalin.</span>
-        <span x-show="failed" x-cloak>Tidak bisa menyalin otomatis. Kode sudah dipilih, salin secara manual.</span>
-    </p>
+    @if ($copy)
+        <button type="button" data-js-only class="touch inline-flex items-center gap-2 rounded-control border border-action bg-surface-raised px-4 py-2 font-semibold text-action transition-colors duration-fast hover:bg-primary-50 hover:text-action-hover" x-on:click="copy()">
+            <span x-show="! copied" class="inline-flex items-center gap-2"><x-icon name="copy" />Salin kode</span>
+            <span x-show="copied" x-cloak class="inline-flex items-center gap-2"><x-icon name="check" />Tersalin</span>
+        </button>
+        <p role="status" data-js-only class="text-sm text-ink-2">
+            <span x-show="copied" x-cloak>Kode booking tersalin.</span>
+            <span x-show="failed" x-cloak>Tidak bisa menyalin otomatis. Kode sudah dipilih, salin secara manual.</span>
+        </p>
+    @endif
 </div>

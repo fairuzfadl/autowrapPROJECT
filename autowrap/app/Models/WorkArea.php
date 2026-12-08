@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Database\Factories\WorkAreaFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WorkArea extends Model
 {
-    /** @use HasFactory<\Database\Factories\WorkAreaFactory> */
+    /** @use HasFactory<WorkAreaFactory> */
     use HasFactory;
 
     protected $fillable = ['name', 'is_active'];

@@ -7,6 +7,8 @@
     selected     mixed    default selected value; old($name) wins after a failed submit
     placeholder  string|null  adds a first empty option with this text
     help, error, optional, required, size, id   same as <x-input>
+    restore      bool     default true. false ignores old() and the error bag, for one of several same-name fields on a page
+                  (see <x-textarea>).
 --}}
 @props([
     'name',
@@ -20,13 +22,14 @@
     'required' => false,
     'size' => 'md',
     'id' => null,
+    'restore' => true,
 ])
 
 @php
     $id = $id ?: $name;
     $bag = $errors ?? new \Illuminate\Support\ViewErrorBag;
-    $message = $error ?? $bag->first($name);
-    $current = old($name, $selected);
+    $message = $error ?? ($restore ? $bag->first($name) : null);
+    $current = $restore ? old($name, $selected) : $selected;
     $describedBy = trim(($help ? $id.'-help ' : '').($message ? $id.'-error' : ''));
     $selectClasses = 'block w-full appearance-none rounded-control border bg-surface-raised py-2 pl-3 pr-10 text-base text-ink '
         .($size === 'lg' ? 'touch-lg' : 'touch').' '

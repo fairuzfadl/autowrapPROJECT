@@ -3,15 +3,23 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\BookingStageController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\FinishedWhatsAppController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\KasirBookingController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\PublicInvoiceController;
 use App\Http\Controllers\QueueBoardController;
+use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\SlotRailController;
 use App\Http\Controllers\StaffHomeController;
 use App\Http\Controllers\StatusController;
+use App\Http\Controllers\StatusLookupController;
 use App\Http\Controllers\TechnicianTaskController;
 use App\Http\Controllers\WalkInController;
+use App\Http\Controllers\WarrantyController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman publik pelanggan (FR-23, FR-01 s.d. FR-03, FR-08).
@@ -27,6 +35,16 @@ Route::get('/status/{trackingToken}/data', [StatusController::class, 'data'])->n
 Route::get('/status/{trackingToken}/foto/{photo}', [StatusController::class, 'photo'])
     ->whereNumber('photo')
     ->name('status.foto');
+
+// Cek status dari beranda (FR-23.3, T-311): kode booking + 4 digit terakhir WhatsApp. 5 percobaan per menit per IP;
+// awalan "cek-status" memisahkan hitungannya dari rute lain yang kelak memakai throttle.
+Route::post('/cek-status', [StatusLookupController::class, 'store'])
+    ->middleware('throttle:5,1,cek-status')
+    ->name('status.cek');
+
+// S20 Nota publik (FR-12.1): akses hanya dengan public_token, tanpa login. Isinya sama dengan nota PDF-nya.
+Route::get('/nota/{publicToken}', [PublicInvoiceController::class, 'show'])->name('nota.show');
+Route::get('/nota/{publicToken}/pdf', [PublicInvoiceController::class, 'pdf'])->name('nota.pdf');
 
 // Login staf (FR-22.1). Pembatasan percobaan ada di AuthService.
 Route::middleware('guest')->group(function () {
@@ -48,7 +66,33 @@ Route::middleware('role:kasir')->group(function () {
     Route::patch('/bookings/{booking}/schedule', [KasirBookingController::class, 'schedule'])->name('bookings.schedule');
     Route::patch('/bookings/{booking}/area', [KasirBookingController::class, 'area'])->name('bookings.area');
     Route::patch('/bookings/{booking}/cancel', [KasirBookingController::class, 'cancel'])->name('bookings.cancel');
+
+    // S12 Nota dan pembayaran (FR-12): nota satu per pesanan, pembayaran manual.
+    Route::get('/kasir/pesanan/{booking}/nota', [InvoiceController::class, 'show'])->name('kasir.nota.show');
+    Route::post('/bookings/{booking}/invoice', [InvoiceController::class, 'store'])->name('bookings.invoice.store');
+    Route::post('/invoices/{invoice}/payments', [PaymentController::class, 'store'])->name('invoices.payments.store');
+
+    // S6 "Kirim WhatsApp" untuk pesanan Selesai (FR-09.1): mencatat terkirim lalu mengalihkan ke wa.me.
+    Route::post('/bookings/{booking}/whatsapp', [FinishedWhatsAppController::class, 'store'])->name('bookings.whatsapp');
+
+    // S14 Garansi dan keluhan (FR-15), S15 Pengingat perawatan (FR-16).
+    Route::get('/garansi', [WarrantyController::class, 'index'])->name('garansi.index');
+    Route::post('/garansi/{warranty}/keluhan', [WarrantyController::class, 'storeClaim'])->name('garansi.keluhan.store');
+    Route::patch('/garansi/keluhan/{claim}', [WarrantyController::class, 'updateClaim'])->name('garansi.keluhan.update');
+    Route::get('/pengingat', [ReminderController::class, 'index'])->name('pengingat.index');
+    Route::post('/pengingat/{reminder}/terkirim', [ReminderController::class, 'sent'])->name('pengingat.terkirim');
+    Route::post('/pengingat/{reminder}/lewati', [ReminderController::class, 'skip'])->name('pengingat.lewati');
 });
+
+// S13 Pelanggan (FR-14): Kasir bekerja dengannya; Pemilik ikut melihat karena aksi hapus data pribadi (NFR-07,
+// temuan SDD #8) ada di profil pelanggan. Hanya Pemilik yang boleh menghapus.
+Route::middleware('role:kasir,pemilik')->group(function () {
+    Route::get('/pelanggan', [CustomerController::class, 'index'])->name('pelanggan.index');
+    Route::get('/pelanggan/{customer}', [CustomerController::class, 'show'])->name('pelanggan.show');
+});
+Route::post('/pelanggan/{customer}/hapus-data-pribadi', [CustomerController::class, 'anonymize'])
+    ->middleware('role:pemilik')
+    ->name('pelanggan.anonimkan');
 
 // Teknisi: tugas saya (S7, FR-07).
 Route::middleware('role:teknisi')->group(function () {

@@ -33,7 +33,10 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Disk privat (foto pengerjaan, nota). `serve` dimatikan agar rute bawaan /storage/{path}
+            // (GET dan PUT, storage.local) tidak ada: berkas hanya disajikan lewat rute terotorisasi
+            // (PhotoService::streamResponse). Tidak ada kode yang membuat URL bertanda tangan.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

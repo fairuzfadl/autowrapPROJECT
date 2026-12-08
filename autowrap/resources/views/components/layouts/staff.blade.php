@@ -2,15 +2,21 @@
   Staff shell (kasir, teknisi, pemilik). From 1024px: sidebar with every destination. Below 1024px:
   top bar (business name + account menu) and, for kasir and pemilik, a bottom bar with up to 3 destinations
   plus a "Lainnya" menu. Teknisi has no bar at all: only the page and the account menu.
-  Navigation follows docs/04-UIUX-FLOW.md section 3 "Navigasi staf".
+  Navigation follows docs/04-UIUX-FLOW.md section 3 "Navigasi staf". Pemilik also gets Pelanggan (S13) in "Lainnya":
+  the owner is the only role that may delete a customer's personal data, and that action lives on the customer profile.
+  Scripting off: "Lainnya" and the account menu are Alpine menus and are hidden ([data-js-only]); nav.nojs-menu lists the
+  "Lainnya" destinations and Keluar under the top bar instead (below 1024px; the sidebar already lists everything above).
   Props:
     title   string  required; page <title> becomes "{title} - 317 Autowrap"
     role    string  required; kasir | teknisi | pemilik
     active  string  key of the current destination (gets aria-current="page"):
                       kasir:   antrean | kalender | pelanggan | garansi | pengingat | stok
-                      pemilik: laporan | kalender | stok | layanan | pengguna | pengaturan
+                      pemilik: laporan | kalender | stok | pelanggan | layanan | pengguna | pengaturan
                       teknisi: tugas
-    badge   int|null  count of bahan below minimum; shown on the stock item (and on "Lainnya" for kasir)
+    badge   int|null  count of bahan below minimum; shown on the stock item
+  Badges: an item with 'badge' => 'stok' shows $badge (red: needs attention); 'badge' => 'pengingat' shows the number of
+  reminders ready to send today (action color: a to-do count, not an alarm), computed here for kasir only
+  (StaffNav::reminderCount). "Lainnya" shows the sum of its items' badges, red when any of them is red.
   Slots:
     default  page content; put the page's one <h1> in it
     user     the signed-in user's name (plain text)
@@ -25,12 +31,12 @@
             'main' => [
                 ['key' => 'antrean', 'label' => 'Antrean', 'href' => '/kasir/antrean', 'icon' => 'list'],
                 ['key' => 'kalender', 'label' => 'Kalender', 'href' => '/kalender', 'icon' => 'calendar'],
-                ['key' => 'pelanggan', 'label' => 'Pelanggan', 'href' => '/pelanggan', 'icon' => 'users'],
+                ['key' => 'pelanggan', 'label' => 'Pelanggan', 'href' => '/pelanggan', 'icon' => 'contact'],
             ],
             'more' => [
                 ['key' => 'garansi', 'label' => 'Garansi', 'href' => '/garansi', 'icon' => 'shield'],
-                ['key' => 'pengingat', 'label' => 'Pengingat', 'href' => '/pengingat', 'icon' => 'bell'],
-                ['key' => 'stok', 'label' => 'Stok menipis', 'href' => '/peringatan-stok', 'icon' => 'package', 'badge' => true],
+                ['key' => 'pengingat', 'label' => 'Pengingat', 'href' => '/pengingat', 'icon' => 'bell', 'badge' => 'pengingat'],
+                ['key' => 'stok', 'label' => 'Stok menipis', 'href' => '/peringatan-stok', 'icon' => 'package', 'badge' => 'stok'],
             ],
         ],
         'teknisi' => [
@@ -45,9 +51,10 @@
             'main' => [
                 ['key' => 'laporan', 'label' => 'Laporan', 'href' => '/pemilik/laporan', 'icon' => 'chart'],
                 ['key' => 'kalender', 'label' => 'Kalender', 'href' => '/kalender', 'icon' => 'calendar'],
-                ['key' => 'stok', 'label' => 'Stok', 'href' => '/pemilik/stok', 'icon' => 'package', 'badge' => true],
+                ['key' => 'stok', 'label' => 'Stok', 'href' => '/pemilik/stok', 'icon' => 'package', 'badge' => 'stok'],
             ],
             'more' => [
+                ['key' => 'pelanggan', 'label' => 'Pelanggan', 'href' => '/pelanggan', 'icon' => 'contact'],
                 ['key' => 'layanan', 'label' => 'Layanan', 'href' => '/pemilik/layanan', 'icon' => 'tag'],
                 ['key' => 'pengguna', 'label' => 'Pengguna', 'href' => '/pemilik/pengguna', 'icon' => 'users'],
                 ['key' => 'pengaturan', 'label' => 'Pengaturan', 'href' => '/pemilik/pengaturan', 'icon' => 'sliders'],
@@ -58,10 +65,23 @@
     $main = $config['main'];
     $more = $config['more'];
     $hasBar = count($more) > 0;
-    $badgeCount = (int) $badge;
     $moreActive = collect($more)->contains('key', $active);
-    $moreHasBadge = $badgeCount > 0 && collect($more)->contains(fn ($item) => ! empty($item['badge']));
     $hasUser = isset($user) && trim((string) $user) !== '';
+
+    $badgeKinds = [
+        'stok' => ['count' => (int) $badge, 'tone' => 'bg-danger', 'sr' => ' bahan menipis'],
+        'pengingat' => ['count' => \App\Http\Presenters\StaffNav::reminderCount($role), 'tone' => 'bg-action', 'sr' => ' pengingat siap kirim'],
+    ];
+    // The badge to draw on a nav item, or null when it has none or its count is zero.
+    $badgeOf = fn (array $item): ?array => isset($item['badge']) && ($badgeKinds[$item['badge']]['count'] ?? 0) > 0
+        ? $badgeKinds[$item['badge']]
+        : null;
+    $moreBadges = collect($more)->map($badgeOf)->filter();
+    $moreBadge = $moreBadges->isEmpty() ? null : [
+        'count' => $moreBadges->sum('count'),
+        'tone' => $moreBadges->contains('tone', 'bg-danger') ? 'bg-danger' : 'bg-action',
+        'sr' => ' butuh perhatian',
+    ];
 @endphp
 
 <!DOCTYPE html>
@@ -87,7 +107,10 @@
             <nav aria-label="Menu utama" class="flex-1 overflow-y-auto p-3">
                 <ul class="space-y-1">
                     @foreach (array_merge($main, $more) as $item)
-                        @php($isActive = $item['key'] === $active)
+                        @php
+                            $isActive = $item['key'] === $active;
+                            $itemBadge = $badgeOf($item);
+                        @endphp
                         <li>
                             <a href="{{ $item['href'] }}"
                                 @if ($isActive) aria-current="page" @endif
@@ -98,8 +121,8 @@
                                 ])>
                                 <x-icon :name="$item['icon']" />
                                 <span>{{ $item['label'] }}</span>
-                                @if (! empty($item['badge']) && $badgeCount > 0)
-                                    <span class="ml-auto min-w-6 rounded-control bg-danger px-1.5 text-center text-sm font-bold text-white">{{ $badgeCount }}<span class="sr-only"> bahan menipis</span></span>
+                                @if ($itemBadge)
+                                    <span class="ml-auto min-w-6 rounded-control {{ $itemBadge['tone'] }} px-1.5 text-center text-sm font-bold text-white">{{ $itemBadge['count'] }}<span class="sr-only">{{ $itemBadge['sr'] }}</span></span>
                                 @endif
                             </a>
                         </li>
@@ -127,7 +150,7 @@
                 x-on:keydown.escape.window="if (open) { open = false; $refs.account.focus() }"
                 x-on:click.outside="open = false">
                 <p class="text-lg font-bold">317 Autowrap</p>
-                <div class="relative">
+                <div class="relative" data-js-only>
                     <button type="button" x-ref="account"
                         class="touch inline-flex items-center gap-2 rounded-control px-3 text-base font-semibold text-ink hover:bg-surface-sunken"
                         aria-haspopup="true" aria-controls="menu-akun" aria-expanded="false" x-bind:aria-expanded="open.toString()"
@@ -150,6 +173,46 @@
                 </div>
             </header>
 
+            {{-- Without scripting "Lainnya" and the account menu cannot open, so their destinations are listed here in the page flow
+                 (below 1024px only; app.css shows it when scripting is off and keeps it hidden otherwise). --}}
+            <nav aria-label="Menu lainnya" class="nojs-menu border-b border-line bg-surface-raised px-4 py-2">
+                @if ($hasUser)
+                    <p class="px-3 pb-1 text-sm text-ink-2">Masuk sebagai <span class="font-semibold text-ink">{{ $user }}</span></p>
+                @endif
+                <ul class="flex flex-wrap items-center gap-1">
+                    @foreach ($more as $item)
+                        @php
+                            $isActive = $item['key'] === $active;
+                            $itemBadge = $badgeOf($item);
+                        @endphp
+                        <li>
+                            <a href="{{ $item['href'] }}"
+                                @if ($isActive) aria-current="page" @endif
+                                @class([
+                                    'touch inline-flex items-center gap-2 rounded-control px-3 py-2 text-base',
+                                    'bg-primary-50 font-bold text-action-hover' => $isActive,
+                                    'font-semibold text-ink hover:bg-surface-sunken' => ! $isActive,
+                                ])>
+                                <x-icon :name="$item['icon']" />
+                                <span>{{ $item['label'] }}</span>
+                                @if ($itemBadge)
+                                    <span class="min-w-6 rounded-control {{ $itemBadge['tone'] }} px-1.5 text-center text-sm font-bold text-white">{{ $itemBadge['count'] }}<span class="sr-only">{{ $itemBadge['sr'] }}</span></span>
+                                @endif
+                            </a>
+                        </li>
+                    @endforeach
+                    <li class="ml-auto">
+                        <form method="POST" action="/logout">
+                            @csrf
+                            <button type="submit" class="touch inline-flex items-center gap-2 rounded-control px-3 py-2 text-base font-semibold text-ink hover:bg-surface-sunken">
+                                <x-icon name="logout" />
+                                Keluar
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </nav>
+
             <main id="konten" tabindex="-1"
                 @class([
                     'min-w-0 flex-1 p-4 sm:p-6 lg:p-8',
@@ -168,7 +231,10 @@
                 x-on:keydown.escape.window="if (open) { open = false; $refs.more.focus() }"
                 x-on:click.outside="open = false">
                 @foreach ($main as $item)
-                    @php($isActive = $item['key'] === $active)
+                    @php
+                        $isActive = $item['key'] === $active;
+                        $itemBadge = $badgeOf($item);
+                    @endphp
                     <li class="min-w-0 flex-1">
                         <a href="{{ $item['href'] }}"
                             @if ($isActive) aria-current="page" @endif
@@ -180,15 +246,15 @@
                             @if ($isActive)<span class="absolute inset-x-3 top-0 h-1 bg-action" aria-hidden="true"></span>@endif
                             <span class="relative">
                                 <x-icon :name="$item['icon']" class="size-6 shrink-0" />
-                                @if (! empty($item['badge']) && $badgeCount > 0)
-                                    <span class="absolute -right-3 -top-1.5 min-w-5 rounded-control bg-danger px-1 text-center text-xs font-bold leading-5 text-white">{{ $badgeCount }}<span class="sr-only"> bahan menipis</span></span>
+                                @if ($itemBadge)
+                                    <span class="absolute -right-3 -top-1.5 min-w-5 rounded-control {{ $itemBadge['tone'] }} px-1 text-center text-xs font-bold leading-5 text-white">{{ $itemBadge['count'] }}<span class="sr-only">{{ $itemBadge['sr'] }}</span></span>
                                 @endif
                             </span>
                             <span class="truncate">{{ $item['label'] }}</span>
                         </a>
                     </li>
                 @endforeach
-                <li class="min-w-0 flex-1">
+                <li class="min-w-0 flex-1" data-js-only>
                     <button type="button" x-ref="more"
                         aria-haspopup="true" aria-controls="menu-lainnya" aria-expanded="false" x-bind:aria-expanded="open.toString()"
                         x-on:click="open = ! open; if (open) $nextTick(() => $refs.panel.querySelector('a').focus())"
@@ -200,8 +266,8 @@
                         @if ($moreActive)<span class="absolute inset-x-3 top-0 h-1 bg-action" aria-hidden="true"></span>@endif
                         <span class="relative">
                             <x-icon name="more" class="size-6 shrink-0" />
-                            @if ($moreHasBadge)
-                                <span class="absolute -right-3 -top-1.5 min-w-5 rounded-control bg-danger px-1 text-center text-xs font-bold leading-5 text-white">{{ $badgeCount }}<span class="sr-only"> bahan menipis</span></span>
+                            @if ($moreBadge)
+                                <span class="absolute -right-3 -top-1.5 min-w-5 rounded-control {{ $moreBadge['tone'] }} px-1 text-center text-xs font-bold leading-5 text-white">{{ $moreBadge['count'] }}<span class="sr-only">{{ $moreBadge['sr'] }}</span></span>
                             @endif
                         </span>
                         <span>Lainnya</span>
@@ -210,7 +276,10 @@
                         class="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t-2 border-action bg-surface-raised p-2">
                         <ul>
                             @foreach ($more as $item)
-                                @php($isActive = $item['key'] === $active)
+                                @php
+                                    $isActive = $item['key'] === $active;
+                                    $itemBadge = $badgeOf($item);
+                                @endphp
                                 <li>
                                     <a href="{{ $item['href'] }}"
                                         @if ($isActive) aria-current="page" @endif
@@ -221,8 +290,8 @@
                                         ])>
                                         <x-icon :name="$item['icon']" />
                                         <span>{{ $item['label'] }}</span>
-                                        @if (! empty($item['badge']) && $badgeCount > 0)
-                                            <span class="ml-auto min-w-6 rounded-control bg-danger px-1.5 text-center text-sm font-bold text-white">{{ $badgeCount }}<span class="sr-only"> bahan menipis</span></span>
+                                        @if ($itemBadge)
+                                            <span class="ml-auto min-w-6 rounded-control {{ $itemBadge['tone'] }} px-1.5 text-center text-sm font-bold text-white">{{ $itemBadge['count'] }}<span class="sr-only">{{ $itemBadge['sr'] }}</span></span>
                                         @endif
                                     </a>
                                 </li>

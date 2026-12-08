@@ -44,4 +44,10 @@ final class LocalTime
     {
         return self::at($time)->locale('id')->isoFormat('ddd, D MMM YYYY');
     }
+
+    /** Contoh: "7 Des 2026". Untuk tanggal tanpa hari: berlaku sampai, tanggal terbit. */
+    public static function date(CarbonInterface $time): string
+    {
+        return self::at($time)->locale('id')->isoFormat('D MMM YYYY');
+    }
 }

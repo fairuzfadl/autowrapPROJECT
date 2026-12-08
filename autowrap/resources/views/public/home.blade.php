@@ -15,6 +15,9 @@
             <x-button href="#layanan" variant="secondary">
                 Lihat layanan
             </x-button>
+            <x-button href="#cek-status" variant="ghost">
+                Cek status pesanan
+            </x-button>
         </div>
 
         <dl class="mt-6 grid grid-cols-1 gap-3 border-t border-line pt-4 text-sm sm:grid-cols-2">
@@ -80,6 +83,38 @@
                 @endforeach
             </ul>
         @endif
+    </section>
+
+    {{-- Cek status (FR-23.3, T-311): dua isian agar kode booking saja tidak cukup untuk menebak pesanan orang lain.
+         Semua kegagalan dijawab satu kalimat; isian yang kosong dijawab terpisah karena tidak membuka data apa pun. --}}
+    @php
+        $lookupError = $errors->has('lookup') || $errors->has('kode') || $errors->has('digit')
+            ? (string) collect($errors->all())->unique()->first()
+            : null;
+    @endphp
+    <section id="cek-status" aria-labelledby="judul-cek-status" class="mt-8 border-t border-line pt-6 sm:pt-8">
+        <h2 id="judul-cek-status" class="text-xl font-bold text-ink">Cek status pesanan</h2>
+        <p class="mt-1 max-w-xl text-base text-ink-2">
+            Masukkan kode booking dan 4 digit terakhir nomor WhatsApp yang dipakai saat memesan.
+        </p>
+
+        @if ($lookupError)
+            <x-alert variant="danger" id="cek-status-error" class="mt-4 max-w-xl">{{ $lookupError }}</x-alert>
+        @endif
+
+        <form method="POST" action="{{ route('status.cek') }}" novalidate class="mt-4 grid max-w-xl gap-4 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end">
+            @csrf
+            {{-- error="" mematikan pesan per kolom: satu pesan umum di atas, kedua kolom ditandai tidak valid dan merujuknya. --}}
+            <x-input name="kode" id="cek-kode" label="Kode booking" error="" required
+                autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BK-261207-7K3P" class="font-mono uppercase"
+                :aria-invalid="$lookupError ? 'true' : null"
+                :aria-describedby="$lookupError ? 'cek-status-error' : null" />
+            <x-input name="digit" id="cek-digit" label="4 digit terakhir WhatsApp" error="" required
+                inputmode="numeric" autocomplete="off" maxlength="4" placeholder="7890" class="tnum"
+                :aria-invalid="$lookupError ? 'true' : null"
+                :aria-describedby="$lookupError ? 'cek-status-error' : null" />
+            <x-button type="submit" loadingText="Memeriksa...">Cek status</x-button>
+        </form>
     </section>
 
     <x-slot:footer>

@@ -4,11 +4,13 @@
     title  string  required; page <title> becomes "{title} - 317 Autowrap"
     wide   bool    default false. Content is capped at 640px (one column on tablet). With wide=true the
                    cap lifts to 1024px from the lg breakpoint, for the two-column booking form (S2).
+    noindex bool   default false. Adds <meta name="robots" content="noindex, nofollow"> for pages reached by a private
+                   link (the invoice S20); the X-Robots-Tag header is sent by the controller as well.
   Slots:
     default  page content; put the page's one <h1> in it
     footer   optional footer content (address, jam buka, WhatsApp from Pengaturan)
 --}}
-@props(['title', 'wide' => false])
+@props(['title', 'wide' => false, 'noindex' => false])
 
 <!DOCTYPE html>
 <html lang="id">
@@ -16,6 +18,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @if ($noindex)
+        <meta name="robots" content="noindex, nofollow">
+    @endif
     <title>{{ $title }} - 317 Autowrap</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

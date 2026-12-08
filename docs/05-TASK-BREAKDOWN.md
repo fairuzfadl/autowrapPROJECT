@@ -4,20 +4,20 @@ Diturunkan dari [01-PRD.md](01-PRD.md), [02-SRS.md](02-SRS.md), [03-SDD.md](03-S
 
 ## Progres
 
-Terakhir diperbarui: 3 Desember 2026 (commit Sprint S2). Diperbarui di setiap commit sprint.
+Terakhir diperbarui: 8 Desember 2026 (commit Sprint S3). Diperbarui di setiap commit sprint.
 
-**Posisi sekarang: S2 selesai, berikutnya S3 Nota, pelanggan, garansi, WhatsApp.**
+**Posisi sekarang: S3 selesai, berikutnya S4 Stok, laporan, master (rilis R1).**
 
 | Sprint | Tujuan | Status | Tugas selesai | Poin selesai |
 |---|---|---|---|---|
 | S0 | Fondasi | ✅ Selesai (kode); 3 tugas menunggu orang | 8/11 | 23/27 |
 | S1 | Pemesanan online | ✅ Selesai | 11/11 | 31/31 |
 | S2 | Antrean dan tahap | ✅ Selesai | 14/14 | 40/40 |
-| S3 | Nota, pelanggan, garansi, WhatsApp | ▶️ Berikutnya | 0/11 | 0/24 |
-| S4 | Stok, laporan, master (rilis R1) | ⬜ Belum mulai | 0/13 | 0/38 |
+| S3 | Nota, pelanggan, garansi, WhatsApp | ✅ Selesai | 11/11 | 24/24 |
+| S4 | Stok, laporan, master (rilis R1) | ▶️ Berikutnya | 0/13 | 0/38 |
 | S5 | R2, R3, hardening | ⬜ Belum mulai | 0/8 | 0/22 |
 | S6 | R4, UAT, demo | ⬜ Belum mulai | 0/8 | 0/22 |
-| **Total** | | | **33/76** | **94/204** |
+| **Total** | | | **44/76** | **118/204** |
 
 Legenda status tugas: ✅ Selesai · ▶️ Dikerjakan · 🟡 Sebagian / menunggu konfirmasi · ⚪ Butuh orang (dosen, mitra, PM) · ⬜ Belum
 
@@ -121,17 +121,17 @@ Catatan S1:
 
 | ID | Tugas | PIC | Poin | Dep | Kriteria selesai | Status |
 |---|---|---|---|---|---|---|
-| T-301 | `InvoiceService.issueInvoice`, `PaymentService.recordPayment` (sisa, tolak melebihi) | QA | 3 | T-104 | FR-12; unit test sisa dan DP | ⬜ Belum |
-| T-302 | Nota PDF (DomPDF) + S20 nota publik bertoken | QA | 2 | T-301 | Temuan SDD #7 | ⬜ Belum |
-| T-303 | S12 Nota dan pembayaran | UI | 3 | T-301 | Alur F6 | ⬜ Belum |
-| T-304 | `WarrantyService.createForBooking` + reminder, `isExpired`, `addClaim`; dipanggil saat Selesai | QA | 2 | T-201 | FR-15 | ⬜ Belum |
-| T-305 | `NotificationService.buildWaLink` + `WhatsAppGateway`/`ManualWhatsApp` + `message_logs` | QA | 2 | T-201 | FR-09.1 | ⬜ Belum |
-| T-306 | Tombol "Kirim WhatsApp" di S6 + status terkirim | UI | 1 | T-305, T-207 | FR-09.1 | ⬜ Belum |
-| T-307 | S13 Pelanggan (cari, profil, kendaraan, riwayat) | UI | 3 | T-103 | FR-14 | ⬜ Belum |
-| T-308 | S14 Garansi dan keluhan | UI | 3 | T-304 | FR-15 | ⬜ Belum |
-| T-309 | `ReminderService.dueReminders` + `ReminderJob` 09.00 + S15 Pengingat | QA, UI | 3 | T-304, T-305 | FR-16.1; hanya `consent_reminder = 1` | ⬜ Belum |
-| T-310 | Anonimisasi pelanggan (aksi Pemilik di S13) | QA | 1 | T-307 | NFR-07; temuan SDD #8 | ⬜ Belum |
-| T-311 | Cek status beranda: kode + 4 digit WA + throttle | QA | 1 | T-213 | Temuan SDD #3 | ⬜ Belum |
+| T-301 | `InvoiceService.issueInvoice`, `PaymentService.recordPayment` (sisa, tolak melebihi) | QA | 3 | T-104 | FR-12; unit test sisa dan DP | ✅ Selesai |
+| T-302 | Nota PDF (DomPDF) + S20 nota publik bertoken | QA | 2 | T-301 | Temuan SDD #7 | ✅ Selesai |
+| T-303 | S12 Nota dan pembayaran | UI | 3 | T-301 | Alur F6 | ✅ Selesai |
+| T-304 | `WarrantyService.createForBooking` + reminder, `isExpired`, `addClaim`; dipanggil saat Selesai | QA | 2 | T-201 | FR-15 | ✅ Selesai |
+| T-305 | `NotificationService.buildWaLink` + `WhatsAppGateway`/`ManualWhatsApp` + `message_logs` | QA | 2 | T-201 | FR-09.1 | ✅ Selesai |
+| T-306 | Tombol "Kirim WhatsApp" di S6 + status terkirim | UI | 1 | T-305, T-207 | FR-09.1 | ✅ Selesai |
+| T-307 | S13 Pelanggan (cari, profil, kendaraan, riwayat) | UI | 3 | T-103 | FR-14 | ✅ Selesai |
+| T-308 | S14 Garansi dan keluhan | UI | 3 | T-304 | FR-15 | ✅ Selesai |
+| T-309 | `ReminderService.dueReminders` + `ReminderJob` 09.00 + S15 Pengingat | QA, UI | 3 | T-304, T-305 | FR-16.1; hanya `consent_reminder = 1` | ✅ Selesai |
+| T-310 | Anonimisasi pelanggan (aksi Pemilik di S13) | QA | 1 | T-307 | NFR-07; temuan SDD #8 | ✅ Selesai |
+| T-311 | Cek status beranda: kode + 4 digit WA + throttle | QA | 1 | T-213 | Temuan SDD #3 | ✅ Selesai |
 | **Total** | | | **24** | | | |
 
 ## S4 Stok, laporan, master (pertemuan 9-10) → rilis R1

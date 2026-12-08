@@ -5,6 +5,7 @@
     name  string  one of: clock wrench search check car x alert-triangle info check-circle
                   x-circle list calendar users shield bell package chart tag user sliders
                   logout clipboard copy more chevron-down loader arrow-left camera refresh
+                  download send file-text contact
     class string  size and color classes; default "size-5 shrink-0"
 --}}
 @props(['name', 'class' => 'size-5 shrink-0'])
@@ -97,6 +98,18 @@
             @break
         @case('refresh')
             <path d="M21 12a9 9 0 0 0-15.5-6.2L3 8M3 3v5h5M3 12a9 9 0 0 0 15.5 6.2L21 16M21 21v-5h-5"/>
+            @break
+        @case('download')
+            <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            @break
+        @case('send')
+            <path d="m22 2-7 20-4-9-9-4 20-7z"/><path d="M22 2 11 13"/>
+            @break
+        @case('file-text')
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>
+            @break
+        @case('contact')
+            <rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M7.5 17a4.5 4.5 0 0 1 9 0"/>
             @break
     @endswitch
 </svg>

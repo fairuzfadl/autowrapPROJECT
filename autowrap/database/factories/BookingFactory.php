@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\BookingSource;
 use App\Enums\CarSize;
 use App\Enums\Stage;
+use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Service;
 use App\Models\Vehicle;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  * Pabrik pesanan MENTAH: hanya mengisi baris `bookings`. Tidak membuat `booking_slots`;
  * kapasitas dikelola BookingService (T-104). Untuk tes slot, buat BookingSlot secara eksplisit.
  *
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Booking>
+ * @extends Factory<Booking>
  */
 class BookingFactory extends Factory
 {

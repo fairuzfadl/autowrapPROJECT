@@ -17,6 +17,8 @@ use App\Models\User;
 use App\Models\WorkArea;
 use App\Services\AvailabilityService;
 use App\Services\BookingService;
+use App\Services\InvoiceService;
+use App\Services\PaymentService;
 use App\Services\PhotoService;
 use App\Services\QueueService;
 use App\Support\BusinessSettings;
@@ -41,6 +43,8 @@ class KasirBookingController extends Controller
         private readonly PhotoService $photos,
         private readonly BusinessSettings $settings,
         private readonly QueueRowPresenter $presenter,
+        private readonly InvoiceService $invoices,
+        private readonly PaymentService $payments,
     ) {}
 
     public function show(Request $request, Booking $booking): View
@@ -70,6 +74,7 @@ class KasirBookingController extends Controller
             : collect();
 
         $open = $request->query('buka');
+        $invoice = $this->invoices->findForBooking($booking);
 
         return view('kasir.pesanan', [
             'booking' => $booking,
@@ -91,6 +96,8 @@ class KasirBookingController extends Controller
             'minDate' => $now->toDateString(),
             'maxDate' => $now->startOfDay()->addDays($this->settings->maxAdvanceDays())->toDateString(),
             'freeAreas' => $freeAreas,
+            'invoice' => $invoice,
+            'balance' => $invoice === null ? null : $this->payments->balance($invoice),
             'userName' => $request->user()->name,
             'dayLabel' => LocalTime::dayLong($booking->start_at),
             'timeRange' => LocalTime::range($booking->start_at, $booking->end_at),

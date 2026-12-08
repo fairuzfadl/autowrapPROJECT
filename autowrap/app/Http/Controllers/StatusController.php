@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PhotoType;
 use App\Enums\Stage;
+use App\Http\Controllers\Concerns\SendsPrivacyHeaders;
 use App\Http\Presenters\LocalTime;
 use App\Http\Presenters\StatusTimeline;
 use App\Models\Booking;
@@ -23,12 +24,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class StatusController extends Controller
 {
-    /** Tautan memuat rahasia pelanggan: jangan diindeks, jangan dibocorkan lewat Referer, jangan disimpan cache. */
-    private const PRIVACY_HEADERS = [
-        'X-Robots-Tag' => 'noindex, nofollow',
-        'Referrer-Policy' => 'no-referrer',
-        'Cache-Control' => 'private, no-store',
-    ];
+    use SendsPrivacyHeaders;
 
     public function __construct(
         private readonly QueueService $queue,
@@ -43,14 +39,14 @@ class StatusController extends Controller
         if ($booking === null) {
             return response()
                 ->view('public.status-missing', ['whatsapp' => $this->settings->whatsapp()], 404)
-                ->withHeaders(self::PRIVACY_HEADERS);
+                ->withHeaders($this->privacyHeaders());
         }
 
         $viewData = $this->viewData($booking);
 
         return response()
             ->view('public.status', [...$viewData, 'trackingToken' => $trackingToken, 'hash' => $this->hash($viewData)])
-            ->withHeaders(self::PRIVACY_HEADERS);
+            ->withHeaders($this->privacyHeaders());
     }
 
     public function data(string $trackingToken): JsonResponse
@@ -58,7 +54,7 @@ class StatusController extends Controller
         $booking = $this->find($trackingToken);
 
         if ($booking === null) {
-            return response()->json(['message' => 'Tautan tidak ditemukan.'], 404, self::PRIVACY_HEADERS);
+            return response()->json(['message' => 'Tautan tidak ditemukan.'], 404, $this->privacyHeaders());
         }
 
         $viewData = $this->viewData($booking);
@@ -69,7 +65,7 @@ class StatusController extends Controller
             'hash' => $this->hash($viewData),
             'stage_label' => $viewData['stageLabel'],
             'html' => $html,
-        ], 200, self::PRIVACY_HEADERS);
+        ], 200, $this->privacyHeaders());
     }
 
     /**

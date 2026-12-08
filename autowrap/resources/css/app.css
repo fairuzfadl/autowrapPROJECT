@@ -209,6 +209,21 @@
         }
     }
 
+    /*
+     * Staff shell without scripting: "Lainnya" and the account menu are Alpine menus, so nav.nojs-menu (layouts/staff.blade.php)
+     * lists their destinations in the page flow. It stays hidden unless the browser reports scripting off, so a browser that
+     * does not know the scripting media feature keeps today's menus.
+     */
+    .nojs-menu {
+        display: none;
+    }
+
+    @media (scripting: none) and (max-width: 1023.98px) {
+        .nojs-menu {
+            display: block;
+        }
+    }
+
     /* S6 summary filter: the row list stays server-rendered, the filter only hides non-matching rows. */
     [data-filter='menunggu'] [data-row]:not([data-stage='menunggu']),
     [data-filter='dikerjakan'] [data-row]:not([data-stage='dikerjakan']),

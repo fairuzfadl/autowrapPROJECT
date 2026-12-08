@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Booking;
 use App\Support\TokenGenerator;
 
 it('make32 menghasilkan tepat 32 karakter URL-safe', function () {
@@ -25,7 +26,7 @@ it('make32 menghasilkan token unik', function () {
 });
 
 it('make32 cocok dengan kolom CHAR(32) tracking_token dan public_token', function () {
-    $booking = \App\Models\Booking::factory()->create(['tracking_token' => TokenGenerator::make32()]);
+    $booking = Booking::factory()->create(['tracking_token' => TokenGenerator::make32()]);
 
     expect(strlen($booking->fresh()->tracking_token))->toBe(32);
 });
