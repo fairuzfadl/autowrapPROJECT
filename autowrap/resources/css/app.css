@@ -157,6 +157,19 @@
         );
     }
 
+    /* Tanda nama usaha di header publik: kotak petrol dengan selembar lakban (bahan domain, DESIGN.md 3).
+       Bukan logo resmi; ganti dengan logo mitra bila sudah ada. */
+    .brand-mark {
+        display: inline-block;
+        width: 1.75rem;
+        height: 1.75rem;
+        flex-shrink: 0;
+        border-radius: 2px;
+        background:
+            linear-gradient(var(--color-accent-bg), var(--color-accent-bg)) 0 62% / 100% 28% no-repeat,
+            var(--color-action-primary);
+    }
+
     /* Native dialog sizing for the sheet variant (see components/dialog.blade.php). */
     .sheet {
         margin: auto 0 0 0;
