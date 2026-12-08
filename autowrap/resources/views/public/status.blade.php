@@ -2,7 +2,7 @@
   S4 Status pengerjaan (publik, tanpa login): diakses dengan tautan bertoken. Layout satu kolom, nyaman di 360 px.
   resources/js/status-page.js memperbarui isi tiap 30 detik saat halaman terbuka (diam saat tab tersembunyi).
 --}}
-<x-layouts.public title="Status pengerjaan">
+<x-layouts.public title="Status pengerjaan" current="status" :wide="true">
     <div x-data="statusPage(@js([
         'pollUrl' => route('status.data', $trackingToken),
         'interval' => 30000,

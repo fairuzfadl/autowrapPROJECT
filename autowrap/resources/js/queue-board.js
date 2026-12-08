@@ -116,7 +116,16 @@ Alpine.data('queueBoard', (config) => ({
         }
 
         const assign = event.target.closest('[data-assign]');
-        if (assign) this.openAssign(JSON.parse(assign.dataset.ctx), assign);
+        if (assign) {
+            this.openAssign(JSON.parse(assign.dataset.ctx), assign);
+            return;
+        }
+
+        const rollback = event.target.closest('[data-rollback]');
+        if (rollback) {
+            this.ctx = JSON.parse(rollback.dataset.ctx);
+            this.openDialog('mundur', rollback);
+        }
     },
 
     onBoardKeydown(event) {

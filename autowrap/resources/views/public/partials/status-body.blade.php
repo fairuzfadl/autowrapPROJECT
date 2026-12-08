@@ -3,14 +3,17 @@
   plat, layanan, perkiraan selesai, tahap, dan foto lewat tautan bertoken. Tanpa nomor WhatsApp pelanggan, tanpa nama teknisi.
   Variabel: $plate, $serviceName, $endLabel, $dayLabel, $stage, $cancelled, $late, $steps, $photoIds, $whatsapp, $trackingToken.
 --}}
-<section class="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <x-plate :number="$plate" size="lg" />
-        <x-stage-badge :stage="$stage" />
+{{-- Mockup SDD Gambar 5.4: 1 plat · layanan dan estimasi selesai, 2 deret tahap, 3 Terlambat, 4 foto sebelum/sesudah. --}}
+<section class="pb-1">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 class="flex flex-wrap items-center gap-x-3 gap-y-2 text-2xl font-bold text-ink sm:text-3xl">
+            <x-plate :number="$plate" size="lg" />
+            <span><span aria-hidden="true" class="text-ink-2">·</span> {{ $serviceName }}</span>
+        </h1>
+        <x-stage-badge :stage="$stage" class="sm:ml-auto" />
     </div>
-    <h1 class="mt-3 text-xl font-bold text-ink">{{ $serviceName }}</h1>
     @unless ($cancelled)
-        <p class="tnum mt-1 text-base text-ink-2">Perkiraan selesai <strong class="text-ink">{{ $endLabel }}</strong> · {{ $dayLabel }}</p>
+        <p class="tnum mt-2 text-base text-ink-2">Perkiraan selesai: <strong class="text-ink">{{ $dayLabel }}, {{ $endLabel }} WIB</strong></p>
     @endunless
 </section>
 
@@ -23,24 +26,24 @@
         @endif
     </x-alert>
 @else
-    @if ($late)
-        <x-alert variant="warning" class="mt-4">Pengerjaan melewati perkiraan. Kasir akan menghubungi Anda.</x-alert>
-    @endif
-
-    <section aria-labelledby="linimasa" class="mt-4 rounded-card border border-line bg-surface-raised p-4 sm:p-5">
-        <h2 id="linimasa" class="text-lg font-bold">Tahap pengerjaan</h2>
-        <x-stage-timeline :steps="$steps" class="mt-4" />
+    <section aria-labelledby="linimasa" class="mt-4 rounded-card border border-line bg-surface-raised p-4 sm:p-6">
+        <h2 id="linimasa" class="sr-only">Tahap pengerjaan</h2>
+        <x-stage-timeline :steps="$steps" />
     </section>
+
+    @if ($late)
+        <x-alert variant="warning" title="Terlambat dari estimasi" class="mt-4">Pengerjaan melewati perkiraan. Kasir akan menghubungi Anda.</x-alert>
+    @endif
 @endif
 
 @php($hasPhotos = count($photoIds['sebelum']) + count($photoIds['sesudah']) > 0)
-<section aria-labelledby="foto-status" class="mt-4 rounded-card border border-line bg-surface-raised p-4 sm:p-5">
-    <h2 id="foto-status" class="text-lg font-bold">Foto pengerjaan</h2>
+<section aria-labelledby="foto-status" class="mt-6">
+    <h2 id="foto-status" class="text-2xl font-bold">Foto Pengerjaan</h2>
 
     @if (! $hasPhotos)
-        <p class="mt-3 text-base text-ink-2">Foto akan muncul setelah teknisi mengunggahnya.</p>
+        <p class="mt-3 rounded-card border border-dashed border-control bg-surface-raised px-4 py-8 text-center text-base text-ink-2">Foto akan muncul setelah teknisi mengunggahnya.</p>
     @else
-        <div class="mt-3 grid grid-cols-2 gap-4">
+        <div class="mt-3 grid gap-4 sm:grid-cols-2">
             @foreach (['sebelum' => 'Sebelum', 'sesudah' => 'Sesudah'] as $type => $typeLabel)
                 <div class="min-w-0">
                     <h3 class="font-semibold">{{ $typeLabel }}</h3>

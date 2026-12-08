@@ -3,12 +3,12 @@
   30 detik (TechnicianTaskController::data). Tombol utama 56 px; teknisi tidak punya tombol Selesai, Diambil, atau mundur (FR-07.1).
   Variabel: $tasks (list), $flashTask (id kartu yang baru berubah, atau null).
 --}}
-<p class="text-lg text-ink-2">{{ count($tasks) }} tugas hari ini</p>
+<p class="mt-1 text-base text-ink-2">Anda memiliki <span class="tnum font-semibold text-ink">{{ count($tasks) }} tugas hari ini</span>.</p>
 
 @if (count($tasks) === 0)
     <x-empty-state class="mt-4" icon="clipboard" title="Belum ada tugas." text="Kasir akan menugaskan mobil kepada Anda." />
 @else
-    <ul class="mt-4 space-y-4">
+    <ul class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         @foreach ($tasks as $task)
             @php
                 $isFlash = $flashTask !== null && (int) $flashTask === $task['id'];
@@ -18,33 +18,31 @@
                 ];
             @endphp
             <li>
-                <x-card as="article" id="tugas-{{ $task['id'] }}" data-task data-stage="{{ $task['stage'] }}" class="{{ $isFlash ? 'animate-stage-flash' : '' }}">
+                <x-card as="article" id="tugas-{{ $task['id'] }}" data-task data-stage="{{ $task['stage'] }}" class="flex h-full flex-col {{ $isFlash ? 'animate-stage-flash' : '' }}">
                     <div class="flex items-start justify-between gap-3">
                         <h2 class="min-w-0"><x-plate :number="$task['plate']" size="lg" /></h2>
-                        <p class="shrink-0 rounded-control border border-control px-2 py-1 font-mono text-lg font-medium text-ink"><span class="sr-only">Area </span>{{ $task['area'] }}</p>
+                        <div class="flex shrink-0 flex-col items-end gap-1">
+                            <x-stage-badge :stage="$task['stage']" />
+                            @if ($task['late'])
+                                <x-late-badge />
+                            @endif
+                        </div>
                     </div>
 
                     <p class="mt-3 text-lg font-semibold text-ink">{{ $task['service'] }} <span class="font-normal text-ink-2">· {{ $task['size'] }}</span></p>
-                    <p class="tnum mt-1 text-base text-ink-2">{{ $task['range'] }}</p>
+                    <p class="tnum mt-1 text-base text-ink-2">Area <span class="font-mono font-medium text-ink">{{ $task['area'] }}</span> · {{ $task['range'] }}</p>
 
-                    <div class="mt-3 flex flex-wrap items-center gap-2">
-                        <x-stage-badge :stage="$task['stage']" />
-                        @if ($task['late'])
-                            <x-late-badge />
-                        @endif
-                    </div>
-
-                    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div class="mt-4 grid grid-cols-2 gap-3">
                         @foreach ($photoTypes as $type => [$label, $count])
                             <form method="POST" action="{{ route('bookings.photos.store', $task['id']) }}" enctype="multipart/form-data" data-photo-form data-photo-label="{{ $label }}">
                                 @csrf
                                 <input type="hidden" name="type" value="{{ $type }}">
                                 <label @class([
-                                    'touch-lg flex w-full cursor-pointer items-center justify-center gap-2 rounded-control border px-4 text-lg font-semibold transition-colors duration-fast focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus',
+                                    'touch-lg flex w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-control border px-1.5 text-sm font-semibold transition-colors duration-fast focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus',
                                     'border-success bg-success-bg text-success' => $count > 0,
                                     'border-action bg-surface-raised text-action hover:bg-primary-50' => $count === 0,
                                 ])>
-                                    <x-icon :name="$count > 0 ? 'check' : 'camera'" class="size-6 shrink-0" />
+                                    <x-icon :name="$count > 0 ? 'check' : 'camera'" class="size-5 shrink-0" />
                                     <span data-photo-text>{{ $label }}@if ($count > 0) ({{ $count }})@endif</span>
                                     <input type="file" name="photo" accept="image/*" capture="environment" class="sr-only" data-photo-input>
                                 </label>
@@ -69,7 +67,7 @@
                         @endforeach
                     </div>
 
-                    <div class="mt-4">
+                    <div class="mt-auto pt-4">
                         @if ($task['advance_label'])
                             <form method="POST" action="{{ route('bookings.stage', $task['id']) }}"
                                 @if ($task['warn_after_photo']) data-warn-after-photo="{{ $task['after_photo_question'] }}" data-warn-confirm-label="{{ \Illuminate\Support\Str::lcfirst($task['advance_label']) }}" @endif>

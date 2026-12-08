@@ -18,15 +18,15 @@
     <div class="hidden lg:block">
         <table class="w-full border-collapse text-table">
             <caption class="sr-only">Antrean hari ini, diurutkan menurut jam mulai</caption>
-            <thead class="border-b border-control text-left text-ink-2">
+            <thead class="bg-primary-900 text-left text-white">
                 <tr>
-                    <th scope="col" class="py-2 pl-5 pr-2 font-semibold">Jam</th>
-                    <th scope="col" class="px-2 py-2 font-semibold">Plat dan layanan</th>
-                    <th scope="col" class="px-2 py-2 font-semibold">Area</th>
-                    <th scope="col" class="px-2 py-2 font-semibold">Teknisi</th>
-                    <th scope="col" class="hidden px-2 py-2 font-semibold xl:table-cell">Estimasi</th>
-                    <th scope="col" class="px-2 py-2 font-semibold">Tahap</th>
-                    <th scope="col" class="py-2 pl-2 pr-4 text-right font-semibold">Aksi</th>
+                    <th scope="col" class="rounded-tl-control py-2.5 pl-5 pr-2 font-semibold">Jam</th>
+                    <th scope="col" class="px-2 py-2.5 font-semibold">Plat dan layanan</th>
+                    <th scope="col" class="px-2 py-2.5 font-semibold">Area</th>
+                    <th scope="col" class="px-2 py-2.5 font-semibold">Teknisi</th>
+                    <th scope="col" class="hidden px-2 py-2.5 font-semibold xl:table-cell">Estimasi</th>
+                    <th scope="col" class="px-2 py-2.5 font-semibold">Tahap</th>
+                    <th scope="col" class="rounded-tr-control py-2.5 pl-2 pr-4 text-right font-semibold">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-line">
@@ -62,6 +62,7 @@
                                     @if ($row['advance_label'])
                                         @include('kasir.partials.advance-form', ['row' => $row, 'key' => 't'])
                                     @endif
+                                    @include('kasir.partials.rollback-button', ['row' => $row, 'key' => 't'])
                                     @include('kasir.partials.row-menu', ['row' => $row, 'key' => 't'])
                                 </div>
                                 @include('kasir.partials.whatsapp', ['row' => $row, 'key' => 't'])
@@ -105,6 +106,7 @@
                     @else
                         <span class="flex-1 text-sm text-ink-2">Tidak ada tahap berikutnya.</span>
                     @endif
+                    @include('kasir.partials.rollback-button', ['row' => $row, 'key' => 'l'])
                     @include('kasir.partials.row-menu', ['row' => $row, 'key' => 'l'])
                 </div>
                 @if ($row['wa'] !== null)

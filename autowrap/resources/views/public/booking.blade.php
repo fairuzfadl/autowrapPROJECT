@@ -4,13 +4,15 @@
     $initialConsentReminder = old('consent_reminder') ? true : false;
 @endphp
 
-<x-layouts.public title="Pesan Layanan" :wide="true">
+<x-layouts.public title="Pesan Layanan" :wide="true" current="booking">
+    {{-- S2 Pemesanan (mockup SDD Gambar 5.2): kotak 1 layanan + ukuran, kotak 3-4 tanggal + jam mulai, kotak 8 saran jam
+         saat bentrok, kotak 5-6 data pemesan; kanan: 2 Ringkasan dan 7 persetujuan + Pesan sekarang. --}}
     <div class="mb-5">
-        <a href="{{ route('beranda') }}" class="touch -ml-2 inline-flex items-center gap-1.5 rounded-control px-2 text-sm font-semibold text-action hover:text-action-hover">
+        <a href="{{ route('beranda') }}" class="touch -ml-2 inline-flex items-center gap-1.5 rounded-control px-2 text-sm font-semibold text-action hover:text-action-hover sm:hidden">
             <x-icon name="arrow-left" class="size-4" />
             Kembali ke beranda
         </a>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Pesan Layanan</h1>
+        <h1 class="mt-1 text-3xl font-bold tracking-tight text-ink">Pesan Layanan</h1>
         <p class="mt-1 text-base text-ink-2">Tanpa akun. Area kerja ditentukan otomatis sesuai jam yang masih kosong.</p>
     </div>
 
@@ -40,40 +42,6 @@
             x-init="init()"
             class="pb-28 lg:pb-0"
         >
-            {{-- Panel bentrok jadwal (FR-03.2) --}}
-            <template x-if="slotTaken && slotTaken.requested_time">
-                <div class="mb-5 rounded-card border border-warning-border bg-warning-bg p-4" role="alert">
-                    <div class="flex items-start gap-3">
-                        <x-icon name="alert-triangle" class="mt-0.5 size-5 shrink-0 text-warning" />
-                        <div class="min-w-0 flex-1">
-                            <p class="font-semibold text-ink">
-                                Jam <span class="tnum" x-text="formatDotTime(slotTaken.requested_time)"></span> baru saja diambil pelanggan lain.
-                            </p>
-                            <p class="mt-1 text-sm text-ink-2">
-                                Pilih salah satu jam kosong terdekat. Data Anda tetap tersimpan di formulir.
-                            </p>
-                            <template x-if="slotTaken.nearest_slots && slotTaken.nearest_slots.length > 0">
-                                <div class="mt-3 flex flex-wrap gap-2">
-                                    <template x-for="alt in slotTaken.nearest_slots" :key="alt.time">
-                                        <button
-                                            type="button"
-                                            class="touch rounded-control border border-action bg-surface-raised px-4 py-2 font-mono text-base font-medium text-action transition-colors duration-fast hover:bg-primary-50"
-                                            x-on:click="pickSuggestedTime(alt.time)"
-                                            x-text="formatDotTime(alt.time)"
-                                        ></button>
-                                    </template>
-                                </div>
-                            </template>
-                            <template x-if="! slotTaken.nearest_slots || slotTaken.nearest_slots.length === 0">
-                                <p class="mt-2 text-sm font-semibold text-ink">
-                                    Tidak ada jam kosong tersisa pada tanggal ini. Silakan pilih tanggal lain di bawah.
-                                </p>
-                            </template>
-                        </div>
-                    </div>
-                </div>
-            </template>
-
             @if ($errors->any())
                 <div class="mb-5">
                     <x-alert variant="danger" title="Periksa kembali isian formulir">
@@ -87,7 +55,7 @@
                 method="POST"
                 action="{{ route('booking.store') }}"
                 novalidate
-                class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
+                class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6"
             >
                 @csrf
                 <input type="hidden" name="service_id" :value="serviceId">
@@ -95,41 +63,32 @@
                 <input type="hidden" name="date" :value="date">
                 <input type="hidden" name="time" :value="time">
 
-                <div class="space-y-6 lg:col-span-8">
-                    {{-- LANGKAH 1: Layanan & Ukuran Mobil --}}
+                <div class="space-y-4 lg:col-span-8">
+                    {{-- 1. Layanan dan ukuran mobil --}}
                     <section aria-labelledby="langkah-1" class="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
-                        <div class="flex items-center gap-2">
-                            <span class="inline-flex size-6 items-center justify-center rounded-full bg-action font-mono text-xs font-medium text-action-on">1</span>
-                            <h2 id="langkah-1" class="text-lg font-bold text-ink">Pilih layanan dan ukuran mobil</h2>
-                        </div>
+                        <h2 id="langkah-1" class="sr-only">Layanan dan ukuran mobil</h2>
 
-                        <fieldset class="mt-4">
-                            <legend class="mb-2 text-sm font-semibold text-ink">Jenis layanan</legend>
-                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Jenis layanan">
+                        <fieldset>
+                            <legend class="mb-2 font-semibold text-ink">Layanan</legend>
+                            <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Layanan">
                                 @foreach ($serviceCatalog as $item)
                                     <label
-                                        class="touch flex cursor-pointer items-start justify-between gap-3 rounded-control border p-3 transition-colors duration-fast"
+                                        class="touch flex cursor-pointer flex-col justify-center rounded-control border px-4 py-2 transition-colors duration-fast has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
                                         :class="Number(serviceId) === {{ $item['id'] }}
-                                            ? 'border-action bg-primary-50'
-                                            : 'border-line bg-surface-raised hover:border-control'"
+                                            ? 'border-action bg-action text-action-on'
+                                            : 'border-control bg-surface-raised text-ink hover:bg-primary-50'"
                                     >
-                                        <span class="flex items-start gap-2.5">
-                                            <input
-                                                type="radio"
-                                                name="service_radio"
-                                                value="{{ $item['id'] }}"
-                                                :checked="Number(serviceId) === {{ $item['id'] }}"
-                                                x-on:change="selectService({{ $item['id'] }})"
-                                                class="mt-1 size-5 shrink-0 accent-primary-700"
-                                            >
-                                            <span>
-                                                <span class="block font-semibold text-ink">{{ $item['name'] }}</span>
-                                                <span class="tnum block text-sm text-ink-2">
-                                                    {{ $item['duration_minutes'] >= 60 ? intdiv($item['duration_minutes'], 60).' jam'.($item['duration_minutes'] % 60 ? ' '.($item['duration_minutes'] % 60).' menit' : '') : $item['duration_minutes'].' menit' }}
-                                                </span>
-                                            </span>
-                                        </span>
-                                        <span class="tnum shrink-0 text-right text-sm font-semibold text-ink">
+                                        <input
+                                            type="radio"
+                                            name="service_radio"
+                                            value="{{ $item['id'] }}"
+                                            :checked="Number(serviceId) === {{ $item['id'] }}"
+                                            x-on:change="selectService({{ $item['id'] }})"
+                                            class="sr-only"
+                                        >
+                                        <span class="font-semibold">{{ $item['name'] }}</span>
+                                        <span class="tnum text-xs"
+                                              :class="Number(serviceId) === {{ $item['id'] }} ? 'text-primary-100' : 'text-ink-2'">
                                             mulai <x-money :amount="$item['min_price']" />
                                         </span>
                                     </label>
@@ -144,18 +103,18 @@
                         </fieldset>
 
                         <fieldset class="mt-5">
-                            <legend class="mb-2 text-sm font-semibold text-ink">Ukuran mobil</legend>
-                            <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Ukuran mobil">
+                            <legend class="mb-2 font-semibold text-ink">Ukuran mobil</legend>
+                            <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Ukuran mobil">
                                 @foreach ($carSizes as $size)
                                     <button
                                         type="button"
                                         role="radio"
                                         :aria-checked="(carSize === '{{ $size->value }}').toString()"
                                         x-on:click="selectSize('{{ $size->value }}')"
-                                        class="touch rounded-control border px-3 py-2 text-center text-sm font-semibold transition-colors duration-fast sm:text-base"
+                                        class="touch min-w-24 rounded-control border px-4 py-2 text-center font-semibold transition-colors duration-fast"
                                         :class="carSize === '{{ $size->value }}'
                                             ? 'border-action bg-action text-action-on'
-                                            : 'border-control bg-surface-raised text-ink hover:bg-surface-sunken'"
+                                            : 'border-control bg-surface-raised text-ink hover:bg-primary-50'"
                                     >
                                         {{ $size->label() }}
                                     </button>
@@ -170,37 +129,13 @@
                         </fieldset>
                     </section>
 
-                    {{-- LANGKAH 2 & 3: Tanggal dan Rel Slot Jam --}}
+                    {{-- 3-4. Tanggal dan jam mulai (rel slot) --}}
                     <section aria-labelledby="langkah-2" class="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
-                        <div class="flex items-center gap-2">
-                            <span class="inline-flex size-6 items-center justify-center rounded-full bg-action font-mono text-xs font-medium text-action-on">2</span>
-                            <h2 id="langkah-2" class="text-lg font-bold text-ink">Pilih tanggal dan jam kosong</h2>
-                        </div>
+                        <h2 id="langkah-2" class="sr-only">Tanggal dan jam mulai</h2>
 
-                        <div class="mt-4">
-                            <p class="mb-2 text-sm font-semibold text-ink">7 hari ke depan</p>
-                            <div class="grid grid-cols-4 gap-2 sm:grid-cols-7">
-                                @foreach ($quickDates as $qd)
-                                    <button
-                                        type="button"
-                                        @if ($qd['is_closed']) disabled @endif
-                                        x-on:click="selectDate('{{ $qd['date'] }}')"
-                                        class="touch flex flex-col items-center justify-center rounded-control border px-2 py-2 text-center transition-colors duration-fast disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-sunken disabled:text-ink-2"
-                                        :class="date === '{{ $qd['date'] }}'
-                                            ? 'border-action bg-action text-action-on'
-                                            : 'border-line bg-surface-raised text-ink hover:border-control'"
-                                    >
-                                        <span class="text-xs font-semibold uppercase">{{ $qd['is_today'] ? 'Hari ini' : $qd['day_name'] }}</span>
-                                        <span class="tnum text-base font-bold">{{ $qd['day_number'] }}</span>
-                                        <span class="text-xs">{{ $qd['is_closed'] ? 'Tutup' : $qd['month_short'] }}</span>
-                                    </button>
-                                @endforeach
-                            </div>
-
-                            <div class="mt-3">
-                                <label for="date_picker" class="mb-1 block text-sm font-semibold text-ink">
-                                    Atau pilih tanggal lain <span class="font-normal text-ink-2">(maks. {{ $maxAdvanceDays }} hari ke depan)</span>
-                                </label>
+                        <div class="grid gap-5 md:grid-cols-[14rem_minmax(0,1fr)]">
+                            <div>
+                                <label for="date_picker" class="mb-2 block font-semibold text-ink">Tanggal</label>
                                 <input
                                     id="date_picker"
                                     type="date"
@@ -208,133 +143,180 @@
                                     max="{{ $maxDate }}"
                                     :value="date"
                                     x-on:change="selectDate($event.target.value)"
-                                    class="touch block w-full max-w-xs rounded-control border border-control bg-surface-raised px-3 py-2 text-base text-ink"
+                                    aria-describedby="date_help"
+                                    class="touch block w-full rounded-control border border-control bg-surface-raised px-3 py-2 text-base text-ink"
                                 >
-                            </div>
-                            @error('date')
-                                <p class="mt-1.5 flex items-start gap-1.5 text-sm font-semibold text-danger">
-                                    <x-icon name="alert-triangle" class="mt-0.5 size-4 shrink-0" />
-                                    <span>{{ $message }}</span>
-                                </p>
-                            @enderror
-                        </div>
+                                <p id="date_help" class="mt-1.5 text-sm text-ink-2">Hari ini sampai {{ $maxAdvanceDays }} hari ke depan.</p>
 
-                        {{-- Rel Slot (Signature UI) --}}
-                        <div class="mt-5 border-t border-line pt-4">
-                            <div class="flex flex-wrap items-baseline justify-between gap-2">
-                                <p class="text-sm font-semibold text-ink">Jam mulai tersedia</p>
-                                <p class="text-xs text-ink-2">
-                                    Jam operasional {{ str_replace(':', '.', $openTime) }}–{{ str_replace(':', '.', $closeTime) }} WIB
-                                </p>
-                            </div>
-
-                            {{-- Loading skeleton --}}
-                            <div x-show="loadingSlots" class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5" aria-busy="true">
-                                @for ($i = 0; $i < 10; $i++)
-                                    <div class="h-12 animate-pulse rounded-control bg-surface-sunken"></div>
-                                @endfor
-                            </div>
-
-                            {{-- Error loading slots --}}
-                            <div x-show="! loadingSlots && slotsError" x-cloak class="mt-3">
-                                <x-alert variant="danger" title="Gagal memuat daftar jam">
-                                    <p x-text="slotsError"></p>
-                                    <button type="button" class="mt-2 font-semibold text-action underline" x-on:click="fetchSlots()">Coba muat ulang</button>
-                                </x-alert>
+                                <div class="mt-3 flex flex-wrap gap-1.5" aria-label="Tanggal cepat" role="group">
+                                    @foreach (array_slice($quickDates, 0, 3) as $qd)
+                                        <button
+                                            type="button"
+                                            @if ($qd['is_closed']) disabled @endif
+                                            x-on:click="selectDate('{{ $qd['date'] }}')"
+                                            :aria-pressed="(date === '{{ $qd['date'] }}').toString()"
+                                            class="touch rounded-control border px-3 py-1.5 text-sm font-semibold transition-colors duration-fast disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-sunken disabled:text-ink-2"
+                                            :class="date === '{{ $qd['date'] }}'
+                                                ? 'border-action bg-primary-50 text-action'
+                                                : 'border-line bg-surface-raised text-ink hover:border-control'"
+                                        >
+                                            {{ $qd['is_today'] ? 'Hari ini' : ($loop->index === 1 ? 'Besok' : $qd['day_name'].' '.$qd['day_number']) }}{{ $qd['is_closed'] ? ' (tutup)' : '' }}
+                                        </button>
+                                    @endforeach
+                                </div>
+                                @error('date')
+                                    <p class="mt-1.5 flex items-start gap-1.5 text-sm font-semibold text-danger">
+                                        <x-icon name="alert-triangle" class="mt-0.5 size-4 shrink-0" />
+                                        <span>{{ $message }}</span>
+                                    </p>
+                                @enderror
                             </div>
 
-                            {{-- Closed day --}}
-                            <div x-show="! loadingSlots && ! slotsError && isClosed" x-cloak class="mt-3">
-                                <x-alert variant="info" title="Bengkel tutup pada tanggal ini">
-                                    Silakan pilih tanggal operasional lainnya.
-                                </x-alert>
-                            </div>
+                            <div class="min-w-0">
+                                <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                                    <p class="font-semibold text-ink" id="jam-mulai">Jam mulai</p>
+                                    <p class="text-xs text-ink-2">
+                                        Buka {{ str_replace(':', '.', $openTime) }}–{{ str_replace(':', '.', $closeTime) }} WIB
+                                    </p>
+                                </div>
 
-                            {{-- All full state --}}
-                            <div x-show="! loadingSlots && ! slotsError && ! isClosed && allFull" x-cloak class="mt-3">
-                                <x-alert variant="warning" title="Tanggal ini sudah penuh">
-                                    <template x-if="nextAvailable">
-                                        <div>
-                                            <p>
-                                                Jam kosong terdekat: <strong class="tnum" x-text="nextAvailable.label"></strong>.
-                                            </p>
-                                            <button
-                                                type="button"
-                                                class="touch mt-2 inline-flex items-center rounded-control border border-action bg-surface-raised px-3 py-1.5 text-sm font-semibold text-action hover:bg-primary-50"
-                                                x-on:click="jumpToNextAvailable()"
-                                            >
-                                                Pilih jadwal tersebut
-                                            </button>
-                                        </div>
+                                {{-- Loading skeleton --}}
+                                <div x-show="loadingSlots" class="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-6" aria-busy="true">
+                                    @for ($i = 0; $i < 12; $i++)
+                                        <div class="h-11 animate-pulse rounded-control bg-surface-sunken"></div>
+                                    @endfor
+                                </div>
+
+                                {{-- Error loading slots --}}
+                                <div x-show="! loadingSlots && slotsError" x-cloak>
+                                    <x-alert variant="danger" title="Gagal memuat daftar jam">
+                                        <p x-text="slotsError"></p>
+                                        <button type="button" class="mt-2 font-semibold text-action underline" x-on:click="fetchSlots()">Coba muat ulang</button>
+                                    </x-alert>
+                                </div>
+
+                                {{-- Closed day --}}
+                                <div x-show="! loadingSlots && ! slotsError && isClosed" x-cloak>
+                                    <x-alert variant="info" title="Bengkel tutup pada tanggal ini">
+                                        Silakan pilih tanggal operasional lainnya.
+                                    </x-alert>
+                                </div>
+
+                                {{-- All full state --}}
+                                <div x-show="! loadingSlots && ! slotsError && ! isClosed && allFull" x-cloak class="mb-3">
+                                    <x-alert variant="warning" title="Tanggal ini sudah penuh">
+                                        <template x-if="nextAvailable">
+                                            <div>
+                                                <p>
+                                                    Jam kosong terdekat: <strong class="tnum" x-text="nextAvailable.label"></strong>.
+                                                </p>
+                                                <button
+                                                    type="button"
+                                                    class="touch mt-2 inline-flex items-center rounded-control border border-action bg-surface-raised px-3 py-1.5 text-sm font-semibold text-action hover:bg-primary-50"
+                                                    x-on:click="jumpToNextAvailable()"
+                                                >
+                                                    Pilih jadwal tersebut
+                                                </button>
+                                            </div>
+                                        </template>
+                                        <template x-if="! nextAvailable">
+                                            <p>Belum ada jam kosong dalam {{ $maxAdvanceDays }} hari ke depan. Silakan hubungi kasir di WhatsApp.</p>
+                                        </template>
+                                    </x-alert>
+                                </div>
+
+                                {{-- Rel slot radiogroup --}}
+                                <div
+                                    x-show="! loadingSlots && ! slotsError && ! isClosed && slots.length > 0"
+                                    x-cloak
+                                    role="radiogroup"
+                                    aria-labelledby="jam-mulai"
+                                    class="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-6"
+                                >
+                                    <template x-for="slot in slots" :key="slot.time">
+                                        <button
+                                            type="button"
+                                            role="radio"
+                                            :aria-checked="(time === slot.time).toString()"
+                                            :disabled="! slot.available"
+                                            x-on:click="selectTime(slot.time)"
+                                            class="touch flex flex-col items-center justify-center rounded-control border px-2 py-1.5 font-mono text-sm font-medium transition-colors duration-fast"
+                                            :class="{
+                                                'border-accent-on bg-accent text-accent-on font-semibold': slot.available && time === slot.time,
+                                                'border-control bg-surface-raised text-ink hover:border-action hover:bg-primary-50': slot.available && time !== slot.time,
+                                                'hatch-full cursor-not-allowed border-line bg-surface-sunken text-ink-2': ! slot.available,
+                                            }"
+                                        >
+                                            <span class="tnum" x-text="formatDotTime(slot.time)"></span>
+                                            <span x-show="! slot.available" class="font-sans text-[11px] font-semibold">Penuh</span>
+                                        </button>
                                     </template>
-                                    <template x-if="! nextAvailable">
-                                        <p>Belum ada jam kosong dalam {{ $maxAdvanceDays }} hari ke depan. Silakan hubungi kasir di WhatsApp.</p>
-                                    </template>
-                                </x-alert>
-                            </div>
+                                </div>
 
-                            {{-- Rel slot radiogroup --}}
-                            <div
-                                x-show="! loadingSlots && ! slotsError && ! isClosed && slots.length > 0"
-                                x-cloak
-                                role="radiogroup"
-                                aria-label="Pilih jam mulai"
-                                class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5"
-                            >
-                                <template x-for="slot in slots" :key="slot.time">
-                                    <button
-                                        type="button"
-                                        role="radio"
-                                        :aria-checked="(time === slot.time).toString()"
-                                        :disabled="! slot.available"
-                                        x-on:click="selectTime(slot.time)"
-                                        class="touch flex flex-col items-center justify-center rounded-control border px-2 py-2 font-mono text-sm font-medium transition-colors duration-fast"
-                                        :class="{
-                                            'border-accent-on bg-accent text-accent-on font-semibold': slot.available && time === slot.time,
-                                            'border-control bg-surface-raised text-ink hover:border-action hover:bg-primary-50': slot.available && time !== slot.time,
-                                            'hatch-full cursor-not-allowed border-line bg-surface-sunken text-ink-2': ! slot.available,
-                                        }"
-                                    >
-                                        <span class="tnum" x-text="formatDotTime(slot.time)"></span>
-                                        <span x-show="! slot.available" class="font-sans text-[11px] font-semibold">Penuh</span>
-                                    </button>
-                                </template>
-                            </div>
+                                <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <span class="inline-block size-3.5 rounded border border-control bg-surface-raised"></span> Kosong
+                                    </span>
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <span class="inline-block size-3.5 rounded border border-accent-on bg-accent"></span> Terpilih
+                                    </span>
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <span class="hatch-full inline-block size-3.5 rounded border border-line bg-surface-sunken"></span> Penuh
+                                    </span>
+                                    <span>Jam berlabel Penuh tidak dapat dipilih.</span>
+                                </div>
 
-                            <div class="mt-3 flex flex-wrap items-center gap-4 text-xs text-ink-2">
-                                <span class="inline-flex items-center gap-1.5">
-                                    <span class="inline-block size-3.5 rounded border border-control bg-surface-raised"></span> Kosong
-                                </span>
-                                <span class="inline-flex items-center gap-1.5">
-                                    <span class="inline-block size-3.5 rounded border border-accent-on bg-accent"></span> Terpilih
-                                </span>
-                                <span class="inline-flex items-center gap-1.5">
-                                    <span class="hatch-full inline-block size-3.5 rounded border border-line bg-surface-sunken"></span> Penuh
-                                </span>
+                                @error('time')
+                                    <p class="mt-2 flex items-start gap-1.5 text-sm font-semibold text-danger">
+                                        <x-icon name="alert-triangle" class="mt-0.5 size-4 shrink-0" />
+                                        <span>{{ $message }}</span>
+                                    </p>
+                                @enderror
                             </div>
-
-                            @error('time')
-                                <p class="mt-2 flex items-start gap-1.5 text-sm font-semibold text-danger">
-                                    <x-icon name="alert-triangle" class="mt-0.5 size-4 shrink-0" />
-                                    <span>{{ $message }}</span>
-                                </p>
-                            @enderror
                         </div>
                     </section>
 
-                    {{-- LANGKAH 4: Data Pelanggan & Persetujuan --}}
-                    <section aria-labelledby="langkah-3" class="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
-                        <div class="flex items-center gap-2">
-                            <span class="inline-flex size-6 items-center justify-center rounded-full bg-action font-mono text-xs font-medium text-action-on">3</span>
-                            <h2 id="langkah-3" class="text-lg font-bold text-ink">Data pemesan dan kendaraan</h2>
+                    {{-- 8. Jam baru saja terisi: saran jam kosong terdekat (FR-03.2) --}}
+                    <template x-if="slotTaken && slotTaken.requested_time">
+                        <div class="rounded-card border border-warning-border bg-warning-bg p-4" role="alert">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                                <x-icon name="alert-triangle" class="size-5 shrink-0 text-warning" />
+                                <p class="font-semibold text-ink">
+                                    Jam <span class="tnum" x-text="formatDotTime(slotTaken.requested_time)"></span> baru saja terisi.
+                                </p>
+                                <template x-if="slotTaken.nearest_slots && slotTaken.nearest_slots.length > 0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-sm text-ink-2">Pilih jam kosong terdekat:</span>
+                                        <template x-for="alt in slotTaken.nearest_slots" :key="alt.time">
+                                            <button
+                                                type="button"
+                                                class="touch rounded-control border border-action bg-surface-raised px-4 py-1.5 font-mono text-base font-medium text-action transition-colors duration-fast hover:bg-primary-50"
+                                                x-on:click="pickSuggestedTime(alt.time)"
+                                                x-text="formatDotTime(alt.time)"
+                                            ></button>
+                                        </template>
+                                    </div>
+                                </template>
+                                <template x-if="! slotTaken.nearest_slots || slotTaken.nearest_slots.length === 0">
+                                    <p class="text-sm font-semibold text-ink">
+                                        Tidak ada jam kosong tersisa pada tanggal ini. Silakan pilih tanggal lain.
+                                    </p>
+                                </template>
+                            </div>
+                            <p class="mt-1 text-sm text-ink-2">Data Anda tetap tersimpan di formulir.</p>
                         </div>
+                    </template>
 
-                        <div class="mt-4 space-y-4">
+                    {{-- 5-6. Data pemesan dan kendaraan --}}
+                    <section aria-labelledby="langkah-3" class="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
+                        <h2 id="langkah-3" class="sr-only">Data pemesan dan kendaraan</h2>
+
+                        <div class="grid gap-4 md:grid-cols-3">
                             <x-input
                                 name="name"
-                                label="Nama lengkap"
+                                label="Nama"
                                 autocomplete="name"
-                                placeholder="Contoh: Budi Santoso"
+                                placeholder="Nama lengkap"
                                 :required="true"
                             />
 
@@ -344,28 +326,63 @@
                                 type="tel"
                                 inputmode="tel"
                                 autocomplete="tel"
-                                placeholder="081234567890"
-                                help="Dipakai untuk mengirim tautan status dan pemberitahuan mobil selesai."
+                                placeholder="08xxxxxxxxxx"
                                 :required="true"
                             />
 
                             <x-input
                                 name="plate_number"
-                                label="Plat nomor kendaraan"
+                                label="Plat nomor"
                                 autocapitalize="characters"
                                 placeholder="D 1234 ABC"
                                 class="font-mono uppercase"
                                 :required="true"
                             />
                         </div>
+                        <p class="mt-3 text-sm text-ink-2">
+                            Semua isian wajib. Nomor WhatsApp dipakai untuk mengirim tautan status dan kabar saat mobil selesai.
+                        </p>
+                    </section>
+                </div>
 
-                        <div class="mt-5 space-y-1 border-t border-line pt-4">
+                {{-- 2. Ringkasan, 7. Persetujuan + Pesan sekarang --}}
+                <aside class="space-y-4 lg:sticky lg:top-6 lg:col-span-4">
+                    <div class="rounded-card border border-line bg-surface-sunken p-4 sm:p-5">
+                        <h2 class="text-lg font-bold text-ink">Ringkasan</h2>
+
+                        <dl class="mt-2 divide-y divide-line text-sm">
+                            <div class="flex justify-between gap-3 py-2.5">
+                                <dt class="text-ink-2">Layanan</dt>
+                                <dd class="text-right font-semibold text-ink" x-text="selectedService ? selectedService.name : '–'"></dd>
+                            </div>
+                            <div class="flex justify-between gap-3 py-2.5">
+                                <dt class="text-ink-2">Ukuran</dt>
+                                <dd class="text-right text-ink" x-text="sizeLabel"></dd>
+                            </div>
+                            <div class="flex justify-between gap-3 py-2.5">
+                                <dt class="text-ink-2">Harga</dt>
+                                <dd class="tnum text-right text-base font-bold text-ink" x-text="formatRupiah(currentPrice)"></dd>
+                            </div>
+                            <div class="flex justify-between gap-3 py-2.5">
+                                <dt class="text-ink-2">Estimasi durasi</dt>
+                                <dd class="tnum text-right text-ink" x-text="durationLabel"></dd>
+                            </div>
+                            <div class="flex justify-between gap-3 py-2.5">
+                                <dt class="text-ink-2">Jadwal</dt>
+                                <dd class="tnum text-right text-ink" x-text="scheduleLabel"></dd>
+                            </div>
+                        </dl>
+                        <p class="mt-2 text-xs text-ink-2">Pembayaran di tempat (tunai, QRIS kasir, atau transfer).</p>
+                    </div>
+
+                    <div class="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
+                        <div class="space-y-1">
                             <x-checkbox
                                 name="consent_data"
                                 :checked="$initialConsentData"
                                 x-model="consentData"
                             >
-                                Saya setuju 317 Autowrap memakai nama, nomor WhatsApp, dan plat nomor saya untuk melayani pesanan ini.
+                                Saya menyetujui penggunaan nama, nomor WhatsApp, dan plat nomor saya untuk keperluan pemesanan.
                             </x-checkbox>
 
                             <x-checkbox
@@ -376,38 +393,6 @@
                                 Kirimi saya pengingat perawatan lewat WhatsApp.
                             </x-checkbox>
                         </div>
-                    </section>
-                </div>
-
-                {{-- RINGKASAN PESANAN (Desktop: sticky right column) --}}
-                <aside class="lg:sticky lg:top-6 lg:col-span-4">
-                    <div class="rounded-card border border-line bg-surface-raised p-4 sm:p-5">
-                        <h2 class="text-lg font-bold text-ink">Ringkasan pesanan</h2>
-
-                        <dl class="mt-3 space-y-2.5 border-b border-line pb-4 text-sm">
-                            <div class="flex justify-between gap-2">
-                                <dt class="text-ink-2">Layanan</dt>
-                                <dd class="text-right font-semibold text-ink" x-text="selectedService ? selectedService.name : '–'"></dd>
-                            </div>
-                            <div class="flex justify-between gap-2">
-                                <dt class="text-ink-2">Ukuran mobil</dt>
-                                <dd class="text-right font-semibold text-ink" x-text="sizeLabel"></dd>
-                            </div>
-                            <div class="flex justify-between gap-2">
-                                <dt class="text-ink-2">Estimasi durasi</dt>
-                                <dd class="tnum text-right font-semibold text-ink" x-text="durationLabel"></dd>
-                            </div>
-                            <div class="flex justify-between gap-2">
-                                <dt class="text-ink-2">Jadwal</dt>
-                                <dd class="tnum text-right font-semibold text-ink" x-text="scheduleLabel"></dd>
-                            </div>
-                        </dl>
-
-                        <div class="mt-4 flex items-baseline justify-between">
-                            <span class="text-sm font-semibold text-ink-2">Total estimasi</span>
-                            <span class="tnum text-xl font-bold text-ink" x-text="formatRupiah(currentPrice)"></span>
-                        </div>
-                        <p class="mt-1 text-xs text-ink-2">Pembayaran dilakukan di tempat (tunai, QRIS kasir, atau transfer).</p>
 
                         <div class="mt-4 hidden lg:block">
                             <x-button
@@ -417,17 +402,17 @@
                                 class="w-full"
                                 x-bind:disabled="! consentData"
                             >
-                                Pesan
+                                Pesan sekarang
                             </x-button>
                             <p x-show="! consentData" class="mt-2 text-xs text-ink-2">
-                                Centang persetujuan penggunaan data pribadi di langkah 3 untuk mengaktifkan tombol Pesan.
+                                Centang persetujuan penggunaan data di atas untuk mengaktifkan tombol Pesan sekarang.
                             </p>
                         </div>
                     </div>
                 </aside>
             </form>
 
-            {{-- RINGKASAN MENEMPEL DI BAWAH (HP / Tablet < 1024px) --}}
+            {{-- Ringkasan menempel di bawah (HP / tablet < 1024px) --}}
             <div class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface-raised px-4 py-3 shadow-float lg:hidden">
                 <div class="mx-auto flex max-w-screen-sm items-center justify-between gap-3">
                     <div class="min-w-0">
@@ -446,7 +431,7 @@
                         class="shrink-0 px-6"
                         x-bind:disabled="! consentData"
                     >
-                        Pesan
+                        Pesan sekarang
                     </x-button>
                 </div>
             </div>
@@ -497,13 +482,14 @@
 
                     get scheduleLabel() {
                         if (!this.date) return 'Belum dipilih';
-                        if (!this.time) return `${this.date} · pilih jam`;
+                        const day = this.formatDay(this.date);
+                        if (!this.time) return `${day} · pilih jam`;
                         const slot = this.slots.find(s => s.time === this.time);
                         if (slot && slot.end_at) {
                             const endTime = slot.end_at.slice(11, 16);
-                            return `${this.date}, ${this.formatDotTime(this.time)}–${this.formatDotTime(endTime)}`;
+                            return `${day}, ${this.formatDotTime(this.time)}–${this.formatDotTime(endTime)}`;
                         }
-                        return `${this.date}, ${this.formatDotTime(this.time)}`;
+                        return `${day}, ${this.formatDotTime(this.time)}`;
                     },
 
                     init() {
@@ -590,6 +576,13 @@
                         } finally {
                             this.loadingSlots = false;
                         }
+                    },
+
+                    // "2026-12-08" -> "Sel, 8 Des 2026" (tanggal lokal, tanpa geser zona waktu).
+                    formatDay(iso) {
+                        const [y, m, d] = String(iso).split('-').map(Number);
+                        if (!y || !m || !d) return String(iso);
+                        return new Date(y, m - 1, d).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
                     },
 
                     formatDotTime(hhmm) {

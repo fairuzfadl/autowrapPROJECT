@@ -29,10 +29,10 @@
         ]))">
 
         <header class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h1 class="text-2xl font-bold">Antrean hari ini</h1>
-                <p class="text-base text-ink-2">{{ $dayLabel }}</p>
-            </div>
+            <h1 class="flex flex-wrap items-baseline gap-x-3 text-2xl font-bold sm:text-3xl">
+                Antrean Hari Ini
+                <span class="text-base font-semibold text-ink-2">{{ $dayLabel }}</span>
+            </h1>
             <div class="flex flex-wrap items-center gap-2">
                 @if ($walkInBlocked)
                     <x-button disabled>+ Walk-in</x-button>
@@ -58,18 +58,24 @@
 
         {{-- Ringkasan per tahap = filter. Formulir GET agar tetap jalan tanpa JS; dengan JS filter ditukar di tempat. --}}
         <form method="GET" action="{{ route('kasir.antrean') }}" class="mt-4" role="group" aria-label="Ringkasan antrean, pilih untuk menyaring">
-            <div class="flex flex-wrap gap-2">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
                 @foreach ($filters as $key => $label)
                     <button type="submit" name="tahap" value="{{ $key }}"
                         data-filter-btn="{{ $key }}"
                         aria-pressed="{{ $filter === $key ? 'true' : 'false' }}"
                         x-bind:aria-pressed="(filter === '{{ $key }}').toString()"
                         x-on:click.prevent="toggleFilter('{{ $key }}')"
-                        class="touch inline-flex items-center gap-2 rounded-control border border-control bg-surface-raised px-3 py-2 text-base font-semibold text-ink transition-colors duration-fast hover:bg-surface-sunken aria-pressed:border-action aria-pressed:bg-primary-50 aria-pressed:text-action-hover">
-                        {{ $label }}
-                        <span class="tnum rounded-control bg-surface-sunken px-1.5 text-sm font-bold" x-text="counts['{{ $key }}'] ?? 0">{{ $counts[$key] ?? 0 }}</span>
+                        @class([
+                            'flex min-h-[4.5rem] flex-col items-start justify-between rounded-card border bg-surface-raised px-4 py-3 text-left transition-colors duration-fast hover:bg-surface-sunken aria-pressed:border-action aria-pressed:bg-primary-50 aria-pressed:ring-1 aria-pressed:ring-action',
+                            'border-line' => $key !== 'late',
+                            'border-stage-terlambat' => $key === 'late',
+                        ])>
+                        <span @class(['text-sm font-semibold', 'text-ink-2' => $key !== 'late', 'text-stage-terlambat' => $key === 'late'])>{{ $label }}</span>
+                        <span class="tnum text-3xl font-bold leading-none text-ink" x-text="counts['{{ $key }}'] ?? 0">{{ $counts[$key] ?? 0 }}</span>
                     </button>
                 @endforeach
+            </div>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
                 @if ($filter)
                     <a href="{{ route('kasir.antrean') }}" data-nojs-only class="touch inline-flex items-center px-2 font-semibold text-action">Tampilkan semua</a>
                 @endif

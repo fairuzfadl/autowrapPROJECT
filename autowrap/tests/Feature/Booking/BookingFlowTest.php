@@ -96,11 +96,11 @@ it('menyelesaikan alur UC-01 dari pemesanan hingga konfirmasi S3 (T-107, T-109, 
     // Mengikuti redirect ke S3 Konfirmasi
     $this->get(route('booking.konfirmasi', ['kode' => $booking->booking_code]))
         ->assertOk()
-        ->assertSee('Pesanan tersimpan')
+        ->assertSee('Pesanan Anda berhasil disimpan')
         ->assertSee($booking->booking_code)
         ->assertSee('D 1234 ABC')
         ->assertSee('Rp450.000')
-        ->assertSee('Lihat status pesanan')
+        ->assertSee('Lihat status pengerjaan')
         ->assertSee('Simpan tautan ke WhatsApp saya');
 });
 
