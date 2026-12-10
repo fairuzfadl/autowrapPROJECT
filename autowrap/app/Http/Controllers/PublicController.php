@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CarSize;
-use App\Models\Service;
-use App\Models\WorkArea;
 use App\Services\AvailabilityService;
+use App\Services\ServiceCatalogService;
+use App\Services\WorkAreaService;
 use App\Support\BusinessSettings;
 use App\Support\TimeHelper;
 use Carbon\CarbonImmutable;
@@ -13,45 +13,45 @@ use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
- * M2 Halaman Publik: S1 Beranda versi R1 (FR-23.1). Status pelanggan (S4) ada di StatusController.
+ * M2 Halaman Publik: S1 Beranda lengkap R2 (FR-23.1 s.d. FR-23.4). Status pelanggan (S4) ada di StatusController.
  */
 class PublicController extends Controller
 {
+    private const WEEKDAY_NAMES = [
+        0 => 'Minggu',
+        1 => 'Senin',
+        2 => 'Selasa',
+        3 => 'Rabu',
+        4 => 'Kamis',
+        5 => 'Jumat',
+        6 => 'Sabtu',
+    ];
+
     public function __construct(
         private readonly BusinessSettings $settings,
         private readonly AvailabilityService $availability,
+        private readonly ServiceCatalogService $catalog,
+        private readonly WorkAreaService $workAreas,
     ) {}
 
     /**
-     * S1 Beranda versi R1: daftar layanan aktif + harga mulai + tombol Booking sekarang.
+     * S1 Beranda lengkap (R2, FR-23): katalog layanan + harga mulai (di-cache, T-502),
+     * rel slot jam kosong, panduan 4 langkah, cek status booking, jam buka + hari tutup, dan lokasi + peta.
      */
     public function home(): View
     {
-        $services = Service::query()
-            ->where('is_active', true)
-            ->with('prices')
-            ->orderBy('id')
-            ->get()
-            ->map(function (Service $service): array {
-                $minPrice = $service->prices->min(fn ($p) => (float) $p->price);
-
-                return [
-                    'id' => $service->id,
-                    'name' => $service->name,
-                    'duration_minutes' => $service->duration_minutes,
-                    'duration_label' => $this->formatDuration($service->duration_minutes),
-                    'starting_price' => $minPrice !== null ? number_format($minPrice, 2, '.', '') : null,
-                ];
-            });
+        $services = collect($this->catalog->cachedPublicCatalog());
 
         return view('public.home', [
             'services' => $services,
             'rail' => $this->railPreview($services),
-            'areaCount' => WorkArea::query()->where('is_active', true)->count(),
+            'areaCount' => $this->workAreas->cachedActiveCount(),
             'businessName' => $this->settings->businessName(),
             'openTime' => $this->settings->openTime(),
             'closeTime' => $this->settings->closeTime(),
+            'closedDaysLabel' => $this->closedDaysLabel(),
             'address' => $this->settings->address(),
+            'mapUrl' => $this->settings->mapUrl(),
             'whatsapp' => $this->settings->whatsapp(),
         ]);
     }
@@ -94,19 +94,18 @@ class PublicController extends Controller
         return null;
     }
 
-    private function formatDuration(int $minutes): string
+    private function closedDaysLabel(): ?string
     {
-        $hours = intdiv($minutes, 60);
-        $rem = $minutes % 60;
-
-        if ($hours > 0 && $rem > 0) {
-            return "{$hours} jam {$rem} menit";
+        $closed = $this->settings->closedWeekdays();
+        if ($closed === []) {
+            return null;
         }
 
-        if ($hours > 0) {
-            return "{$hours} jam";
-        }
+        $names = array_values(array_filter(array_map(
+            static fn (int $day): ?string => self::WEEKDAY_NAMES[$day] ?? null,
+            $closed,
+        )));
 
-        return "{$rem} menit";
+        return $names === [] ? null : implode(', ', $names);
     }
 }

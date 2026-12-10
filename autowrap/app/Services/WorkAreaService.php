@@ -11,6 +11,7 @@ use App\Services\Concerns\RequiresPemilik;
 use App\Support\IndonesianDate;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -38,7 +39,28 @@ class WorkAreaService
 
     public const NAME_MAX_LENGTH = 20;
 
+    public const ACTIVE_COUNT_CACHE_KEY = 'work_areas.active_count';
+
+    public const CACHE_TTL_SECONDS = 3600;
+
     private const DENIED = 'Hanya Pemilik yang dapat mengelola area kerja.';
+
+    /**
+     * Jumlah area kerja aktif yang di-cache untuk beranda publik (T-502, NFR-03).
+     */
+    public function cachedActiveCount(): int
+    {
+        return (int) Cache::remember(
+            self::ACTIVE_COUNT_CACHE_KEY,
+            self::CACHE_TTL_SECONDS,
+            static fn (): int => WorkArea::query()->where('is_active', true)->count(),
+        );
+    }
+
+    public function forgetCache(): void
+    {
+        Cache::forget(self::ACTIVE_COUNT_CACHE_KEY);
+    }
 
     /**
      * Semua area (urut id) untuk S19. Tiap model membawa atribut hasil hitung:
@@ -85,7 +107,10 @@ class WorkAreaService
 
         $clean = $this->validName($name, null);
 
-        return WorkArea::query()->create(['name' => $clean, 'is_active' => true]);
+        $area = WorkArea::query()->create(['name' => $clean, 'is_active' => true]);
+        $this->forgetCache();
+
+        return $area;
     }
 
     /**
@@ -101,6 +126,7 @@ class WorkAreaService
         $clean = $this->validName($name, $area);
 
         $area->forceFill(['name' => $clean])->save();
+        $this->forgetCache();
 
         return $area->refresh();
     }
@@ -115,7 +141,7 @@ class WorkAreaService
     {
         $this->requirePemilik($actor, self::DENIED);
 
-        return DB::transaction(function () use ($area, $active): WorkArea {
+        $updated = DB::transaction(function () use ($area, $active): WorkArea {
             // Kunci semua area (urut id) seperti BookingService::lockActiveAreas.
             $locked = WorkArea::query()->orderBy('id')->lockForUpdate()->get();
             $current = $locked->firstWhere('id', $area->getKey());
@@ -142,6 +168,10 @@ class WorkAreaService
 
             return $area;
         });
+
+        $this->forgetCache();
+
+        return $updated;
     }
 
     /**

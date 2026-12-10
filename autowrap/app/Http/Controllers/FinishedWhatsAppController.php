@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\MessageStatus;
 use App\Http\Controllers\Concerns\RespondsToDomainFailures;
 use App\Models\Booking;
 use App\Services\NotificationService;
@@ -9,11 +10,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * POST /bookings/{booking}/whatsapp: tombol "Kirim WhatsApp" pada baris Selesai di S6 (T-306, FR-09.1, UC-05).
- *
- * Formulirnya dibuka di tab baru: server mencatat pesan Terkirim lalu mengalihkan tab itu ke wa.me dengan draf terisi,
- * sehingga papan di tab semula tetap berjalan dan fungsinya sama tanpa JavaScript. Tautan dibuat lebih dulu supaya
- * pelanggan yang tidak dapat dihubungi tidak ditandai terkirim; bila ditolak, pesannya tampil di papan pada tab baru itu.
+ * POST /bookings/{booking}/whatsapp:
+ *  - R1-R2 (WA_MODE=manual, FR-09.1): tombol "Kirim WhatsApp" di S6 mencatat Terkirim lalu mengalihkan ke wa.me.
+ *  - R3 (WA_MODE=api, FR-09.2, T-504): tombol "Coba lagi" saat pengiriman otomatis Gagal, tanpa membuka wa.me
+ *    sehingga pelanggan tidak pernah menerima pesan ganda.
  */
 class FinishedWhatsAppController extends Controller
 {
@@ -25,7 +25,15 @@ class FinishedWhatsAppController extends Controller
     {
         $back = route('kasir.antrean').'#baris-'.$booking->id;
 
-        return $this->guarded($back, function () use ($request, $booking): RedirectResponse {
+        return $this->guarded($back, function () use ($request, $booking, $back): RedirectResponse {
+            if ($this->notifications->isAutoMode()) {
+                $log = $this->notifications->retryFinishedApi($booking, $request->user());
+
+                return $log->status === MessageStatus::Terkirim
+                    ? redirect($back)->with('ok', 'WhatsApp terkirim otomatis.')->with('flash_row', $booking->id)
+                    : redirect($back)->with('error', 'Gagal mengirim WhatsApp otomatis. Coba lagi sebentar lagi.');
+            }
+
             $link = $this->notifications->finishedWaLink($booking);
             $this->notifications->markFinishedSent($booking, $request->user());
 

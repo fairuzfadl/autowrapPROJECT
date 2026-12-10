@@ -11,6 +11,7 @@ use App\Services\Concerns\RequiresPemilik;
 use App\Support\Quantity;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -52,7 +53,69 @@ class ServiceCatalogService
 
     public const PRICE_MAX = 999_999_999;
 
+    public const PUBLIC_CACHE_KEY = 'services.public_catalog';
+
+    public const CACHE_TTL_SECONDS = 3600;
+
     private const DENIED = 'Hanya Pemilik yang dapat mengelola layanan dan harga.';
+
+    /**
+     * Ringkasan layanan aktif untuk halaman publik S1/S2 yang di-cache (T-502, NFR-03).
+     * Otomatis dibuang saat Pemilik menambah, mengubah, atau menonaktifkan layanan.
+     *
+     * @return list<array{id: int, name: string, duration_minutes: int, duration_label: string, starting_price: ?string}>
+     */
+    public function cachedPublicCatalog(): array
+    {
+        return Cache::remember(
+            self::PUBLIC_CACHE_KEY,
+            self::CACHE_TTL_SECONDS,
+            function (): array {
+                return Service::query()
+                    ->where('is_active', true)
+                    ->with('prices')
+                    ->orderBy('id')
+                    ->get()
+                    ->map(function (Service $service): array {
+                        $minPrice = $service->prices->min(fn ($p) => (float) $p->price);
+
+                        return [
+                            'id' => $service->id,
+                            'name' => $service->name,
+                            'duration_minutes' => $service->duration_minutes,
+                            'duration_label' => self::formatDuration($service->duration_minutes),
+                            'starting_price' => $minPrice !== null ? number_format($minPrice, 2, '.', '') : null,
+                        ];
+                    })
+                    ->values()
+                    ->all();
+            },
+        );
+    }
+
+    /**
+     * Buang cache katalog publik (dipanggil otomatis oleh create, update, dan setActive).
+     */
+    public function forgetPublicCache(): void
+    {
+        Cache::forget(self::PUBLIC_CACHE_KEY);
+    }
+
+    public static function formatDuration(int $minutes): string
+    {
+        $hours = intdiv($minutes, 60);
+        $rem = $minutes % 60;
+
+        if ($hours > 0 && $rem > 0) {
+            return "{$hours} jam {$rem} menit";
+        }
+
+        if ($hours > 0) {
+            return "{$hours} jam";
+        }
+
+        return "{$rem} menit";
+    }
 
     /**
      * Daftar layanan untuk S17 (menurut nama) beserta harga dan takaran bahan, tanpa N+1. Gunakan
@@ -84,7 +147,7 @@ class ServiceCatalogService
 
         $clean = $this->validate($data, existing: null, requireAll: true);
 
-        return DB::transaction(function () use ($clean): Service {
+        $service = DB::transaction(function () use ($clean): Service {
             $service = Service::query()->create([
                 'name' => $clean['name'],
                 'duration_minutes' => $clean['duration_minutes'],
@@ -98,6 +161,10 @@ class ServiceCatalogService
 
             return $service->refresh()->load(['prices', 'materials']);
         });
+
+        $this->forgetPublicCache();
+
+        return $service;
     }
 
     /**
@@ -115,7 +182,7 @@ class ServiceCatalogService
 
         $clean = $this->validate($data, existing: $service, requireAll: false);
 
-        return DB::transaction(function () use ($service, $clean): Service {
+        $updated = DB::transaction(function () use ($service, $clean): Service {
             $locked = Service::query()->whereKey($service->getKey())->lockForUpdate()->firstOrFail();
 
             $locked->fill(array_intersect_key($clean, array_flip([
@@ -132,6 +199,10 @@ class ServiceCatalogService
 
             return $locked->refresh()->load(['prices', 'materials']);
         });
+
+        $this->forgetPublicCache();
+
+        return $updated;
     }
 
     /**
@@ -144,6 +215,7 @@ class ServiceCatalogService
         $this->requirePemilik($actor, self::DENIED);
 
         $service->forceFill(['is_active' => $active])->save();
+        $this->forgetPublicCache();
 
         return $service->refresh();
     }

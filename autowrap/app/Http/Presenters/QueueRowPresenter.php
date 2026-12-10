@@ -74,10 +74,12 @@ final class QueueRowPresenter
     }
 
     /**
-     * Tombol "Kirim WhatsApp" baris Selesai (T-306, FR-09.1): apakah pelanggan dapat dihubungi dan kapan pesan terakhir
-     * terkirim. Null untuk tahap lain. Tautan wa.me sengaja tidak ada di sini: server membuatnya saat tombol ditekan.
+     * Status/tombol WhatsApp baris Selesai (FR-09.1 & FR-09.2, T-306, T-504):
+     *  - mode 'manual' (R1-R2): tombol "Kirim WhatsApp" / "Terkirim HH.MM · Kirim ulang"
+     *  - mode 'api'    (R3)   : "WhatsApp terkirim otomatis HH.MM" / "Gagal kirim · Coba lagi" / "Mengirim..."
+     * Null untuk tahap lain. Tautan wa.me sengaja tidak ada di sini: server membuatnya saat tombol ditekan.
      *
-     * @return array{url: string, reachable: bool, sent: bool, sent_at: string|null}|null
+     * @return array{mode: string, url: string, reachable: bool, sent: bool, failed: bool, sent_at: string|null}|null
      */
     private function whatsapp(Booking $booking, ?MessageLog $log): ?array
     {
@@ -86,12 +88,16 @@ final class QueueRowPresenter
         }
 
         $customer = $booking->customer;
+        $mode = config('whatsapp.mode') === 'api' ? 'api' : 'manual';
         $sent = $log !== null && $log->status === MessageStatus::Terkirim;
+        $failed = $mode === 'api' && $log !== null && $log->status === MessageStatus::Gagal;
 
         return [
+            'mode' => $mode,
             'url' => route('bookings.whatsapp', $booking),
             'reachable' => $customer->deleted_at === null && WhatsAppLink::isValidNumber($customer->whatsapp),
             'sent' => $sent,
+            'failed' => $failed,
             'sent_at' => $sent && $log->sent_at !== null ? LocalTime::clock($log->sent_at) : null,
         ];
     }

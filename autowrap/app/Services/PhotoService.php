@@ -64,13 +64,18 @@ class PhotoService
         'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence', 'image/x-heic', 'image/x-heif',
     ];
 
-    private readonly ImageManager $images;
+    private ?ImageManager $images;
 
     public function __construct(?ImageManager $images = null)
     {
+        $this->images = $images;
+    }
+
+    private function imageManager(): ImageManager
+    {
         // autoOrientation dimatikan di sini: foto diperkecil lebih dulu baru diputar (orient()),
         // supaya bitmap resolusi penuh tidak diputar (memori dua kali lipat).
-        $this->images = $images ?? new ImageManager(new GdDriver, autoOrientation: false, strip: true);
+        return $this->images ??= new ImageManager(new GdDriver, autoOrientation: false, strip: true);
     }
 
     /**
@@ -310,7 +315,7 @@ class PhotoService
     private function compress(UploadedFile $file): string
     {
         try {
-            return $this->images
+            return $this->imageManager()
                 ->read((string) $file->getRealPath())
                 ->scaleDown(width: self::MAX_DIMENSION, height: self::MAX_DIMENSION)
                 ->orient()

@@ -4,9 +4,9 @@ Diturunkan dari [01-PRD.md](01-PRD.md), [02-SRS.md](02-SRS.md), [03-SDD.md](03-S
 
 ## Progres
 
-Terakhir diperbarui: 9 Desember 2026 (commit Sprint S4). Diperbarui di setiap commit sprint.
+Terakhir diperbarui: 11 Desember 2026 (commit Sprint S5). Diperbarui di setiap commit sprint.
 
-**Posisi sekarang: S4 selesai (kode R1 lengkap; T-412 deploy VPS menunggu orang), berikutnya S5 R2, R3, hardening.**
+**Posisi sekarang: S5 selesai (kode R2, R3, hardening lengkap; T-503 pendaftaran Meta & T-507/T-508 uji coba lapangan menunggu orang), berikutnya S6 R4, UAT, demo.**
 
 | Sprint | Tujuan | Status | Tugas selesai | Poin selesai |
 |---|---|---|---|---|
@@ -15,9 +15,9 @@ Terakhir diperbarui: 9 Desember 2026 (commit Sprint S4). Diperbarui di setiap co
 | S2 | Antrean dan tahap | ✅ Selesai | 14/14 | 40/40 |
 | S3 | Nota, pelanggan, garansi, WhatsApp | ✅ Selesai | 11/11 | 24/24 |
 | S4 | Stok, laporan, master (rilis R1) | ✅ Selesai (kode); T-412 deploy menunggu orang | 12/13 | 35/38 |
-| S5 | R2, R3, hardening | ▶️ Berikutnya | 0/8 | 0/22 |
-| S6 | R4, UAT, demo | ⬜ Belum mulai | 0/8 | 0/22 |
-| **Total** | | | **56/76** | **153/204** |
+| S5 | R2, R3, hardening | ✅ Selesai (kode); T-503/T-507/T-508 menunggu orang | 5/8 | 14/22 |
+| S6 | R4, UAT, demo | ▶️ Berikutnya | 0/8 | 0/22 |
+| **Total** | | | **61/76** | **167/204** |
 
 Legenda status tugas: ✅ Selesai · ▶️ Dikerjakan · 🟡 Sebagian / menunggu konfirmasi · ⚪ Butuh orang (dosen, mitra, PM) · ⬜ Belum
 
@@ -29,6 +29,12 @@ Catatan S0:
 Catatan S1:
 - T-101 s.d. T-111: 260 tes Pest lulus (241 S0 + 19 S1 unit & integrasi UC-01), `npm run build` lulus.
 - T-105 (uji konkurensi): `php scripts/test-booking-concurrency.php 8` terhadap MariaDB/MySQL `autowrap317_test` (8 proses paralel ke 1 area & jam yang sama, durasi 120 menit) → tepat 1 berhasil, 7 `SlotTakenException` dengan 3 saran jam terdekat, 0 error, 1 booking & 4 `booking_slots` (1979,7 ms, 0 jadwal bentrok).
+
+Catatan S5:
+- T-501, T-502, T-504, T-505, T-506: 30 tes (21 tes baru S5 + 9 tes sistem `SystemR1Test`, 743 assertions) lulus 100%, `npm run build` lulus (CSS 9,80 kB gzip, JS 46,56 kB gzip).
+- T-503: dokumen evaluasi & template pesan Meta WhatsApp Cloud API disusun di [07-EVALUASI-WA-CLOUD-API.md](07-EVALUASI-WA-CLOUD-API.md); pendaftaran akun Meta Business menunggu PM/Pemilik.
+- T-505 & T-506: laporan audit kecepatan, keamanan (NFR-06), dan aksesibilitas WCAG 2.2 AA / 360 px dicatat di [08-AUDIT-S5.md](08-AUDIT-S5.md).
+- T-507 & T-508: menunggu deploy VPS (T-412) dan uji coba lapangan 1 hari di 317 Autowrap.
 
 ---
 
@@ -157,14 +163,14 @@ Catatan S1:
 
 | ID | Tugas | PIC | Poin | Dep | Kriteria selesai | Status |
 |---|---|---|---|---|---|---|
-| T-501 | S1 Beranda lengkap: panduan 4 langkah, cek status, jam buka, lokasi (R2) | UI | 3 | T-311, T-406 | FR-23 lengkap | ⬜ Belum |
-| T-502 | Optimasi kecepatan: aset minimal, font subset, cache query layanan, Lighthouse Slow 4G | UI, QA | 2 | T-501 | NFR-03 < 3 detik | ⬜ Belum |
-| T-503 | Evaluasi dan pendaftaran WhatsApp Cloud API (biaya, template pesan) | PM | 2 | - | Keputusan Lampiran C | ⬜ Belum |
-| T-504 | `CloudApiWhatsApp` + antrean kirim ≤ 1 menit + `WA_MODE=api`, tombol diganti status (R3) | QA | 4 | T-503, T-305 | FR-09.2; tidak ada pesan ganda | ⬜ Belum |
-| T-505 | Audit keamanan: CSRF, escaping, query berparameter, throttle, akses file foto, IDOR antar teknisi | QA | 3 | R1 | NFR-06; daftar temuan ditutup | ⬜ Belum |
-| T-506 | Audit aksesibilitas dan responsif (bagian 7 dan 9 UI/UX) | UI | 2 | R1 | Gate UI/UX bagian 9 | ⬜ Belum |
-| T-507 | Uji coba lapangan 1 hari di 317 Autowrap (kasir + 1 teknisi) | PM | 2 | T-412 | Catatan masukan; walk-in < 2 menit diukur | ⚪ Butuh orang (server VPS asli) |
-| T-508 | Perbaikan hasil uji coba | Semua | 4 | T-507 | Masukan prioritas tinggi ditutup | ⬜ Belum |
+| T-501 | S1 Beranda lengkap: panduan 4 langkah, cek status, jam buka, lokasi (R2) | UI | 3 | T-311, T-406 | FR-23 lengkap | ✅ Selesai |
+| T-502 | Optimasi kecepatan: aset minimal, font subset, cache query layanan, Lighthouse Slow 4G | UI, QA | 2 | T-501 | NFR-03 < 3 detik | ✅ Selesai |
+| T-503 | Evaluasi dan pendaftaran WhatsApp Cloud API (biaya, template pesan) | PM | 2 | - | Keputusan Lampiran C | 🟡 Evaluasi siap; pendaftaran akun Meta butuh PM/Pemilik |
+| T-504 | `CloudApiWhatsApp` + antrean kirim ≤ 1 menit + `WA_MODE=api`, tombol diganti status (R3) | QA | 4 | T-503, T-305 | FR-09.2; tidak ada pesan ganda | ✅ Selesai |
+| T-505 | Audit keamanan: CSRF, escaping, query berparameter, throttle, akses file foto, IDOR antar teknisi | QA | 3 | R1 | NFR-06; daftar temuan ditutup | ✅ Selesai |
+| T-506 | Audit aksesibilitas dan responsif (bagian 7 dan 9 UI/UX) | UI | 2 | R1 | Gate UI/UX bagian 9 | ✅ Selesai |
+| T-507 | Uji coba lapangan 1 hari di 317 Autowrap (kasir + 1 teknisi) | PM | 2 | T-412 | Catatan masukan; walk-in < 2 menit diukur | ⚪ Butuh orang (server VPS & mitra) |
+| T-508 | Perbaikan hasil uji coba | Semua | 4 | T-507 | Masukan prioritas tinggi ditutup | ⚪ Menunggu T-507 |
 | **Total** | | | **22** | | | |
 
 ## S6 R4, UAT, demo (pertemuan 13-15)
