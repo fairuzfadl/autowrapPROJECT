@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Contracts\DatabaseDumper;
 use App\Contracts\WhatsAppGateway;
 use App\Services\Backup\MysqldumpDumper;
+use App\Services\WhatsApp\CloudApiWhatsApp;
 use App\Services\WhatsApp\ManualWhatsApp;
 use App\Support\BusinessSettings;
 use Illuminate\Support\ServiceProvider;
@@ -19,10 +20,14 @@ class CoreServiceProvider extends ServiceProvider
     {
         $this->app->singleton(BusinessSettings::class);
 
-        // Saluran WhatsApp (FR-14.1, temuan SDD #4): R1-R2 memakai tautan wa.me yang diklik Kasir
-        // (ManualWhatsApp). Pada R3 (T-504) ganti kelas ini dengan CloudApiWhatsApp; NotificationService
-        // hanya mengenal antarmuka WhatsAppGateway sehingga tidak perlu diubah.
-        $this->app->bind(WhatsAppGateway::class, ManualWhatsApp::class);
+        // Saluran WhatsApp (FR-09.1, FR-09.2, T-504):
+        //  - WA_MODE=manual (bawaan R1-R2): ManualWhatsApp (tombol wa.me untuk Kasir).
+        //  - WA_MODE=api (R3): CloudApiWhatsApp (pengiriman otomatis lewat Meta Cloud API).
+        $this->app->bind(WhatsAppGateway::class, function (): WhatsAppGateway {
+            return config('whatsapp.mode') === 'api'
+                ? CloudApiWhatsApp::fromConfig()
+                : new ManualWhatsApp;
+        });
 
         // Cadangan harian (T-411): BackupService hanya mengenal DatabaseDumper. Di produksi dan lokal memakai
         // mysqldump/mysql sungguhan dengan kredensial koneksi bawaan; tes mengganti dengan dumper palsu.

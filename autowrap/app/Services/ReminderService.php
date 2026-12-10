@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\MessageChannel;
+use App\Enums\MessageStatus;
 use App\Enums\ReminderStatus;
 use App\Enums\Role;
 use App\Exceptions\BookingRuleViolation;
@@ -89,8 +91,18 @@ class ReminderService
         foreach ($this->dueQuery($today)->with(['booking.customer', 'booking.vehicle', 'booking.service'])->orderBy('id')->get() as $reminder) {
             // Satu pengingat yang bermasalah tidak boleh menghentikan sisanya; catat tanpa data pribadi.
             try {
-                if ($this->notifications->notifyReminder($reminder) !== null) {
+                $log = $this->notifications->notifyReminder($reminder);
+                if ($log !== null) {
                     $prepared++;
+
+                    // Mode otomatis R3 (WA_MODE=api): tandai pengingat Terkirim bila Cloud API berhasil.
+                    if ($log->channel === MessageChannel::Api && $log->status === MessageStatus::Terkirim) {
+                        $reminder->update([
+                            'status' => ReminderStatus::Terkirim,
+                            'sent_at' => now(),
+                            'sent_by' => null,
+                        ]);
+                    }
                 }
             } catch (Throwable $e) {
                 $failed++;

@@ -202,12 +202,27 @@
                 <dl class="mt-4 space-y-4 text-base">
                     <div class="flex gap-3">
                         <dt><x-icon name="clock" class="mt-0.5 size-5 text-ink-2" /><span class="sr-only">Jam buka</span></dt>
-                        <dd class="tnum font-semibold text-ink">Setiap hari, {{ $hours }} WIB</dd>
+                        <dd>
+                            <span class="tnum font-semibold text-ink">
+                                {{ $closedDaysLabel ? 'Buka' : 'Setiap hari,' }} {{ $hours }} WIB
+                            </span>
+                            @if ($closedDaysLabel)
+                                <span class="block text-sm text-ink-2">Tutup: {{ $closedDaysLabel }}</span>
+                            @endif
+                        </dd>
                     </div>
                     @if ($address !== '')
                         <div class="flex gap-3">
                             <dt><x-icon name="map-pin" class="mt-0.5 size-5 text-ink-2" /><span class="sr-only">Alamat</span></dt>
-                            <dd class="text-ink-2">{{ $address }}</dd>
+                            <dd class="text-ink-2">
+                                <span>{{ $address }}</span>
+                                @if ($mapUrl !== '')
+                                    <a href="{{ $mapUrl }}" target="_blank" rel="noopener noreferrer"
+                                       class="mt-1 inline-flex items-center text-sm font-semibold text-action underline hover:text-action-hover">
+                                        Lihat di peta
+                                    </a>
+                                @endif
+                            </dd>
                         </div>
                     @endif
                     @if ($areaCount > 0)

@@ -59,6 +59,14 @@ class NotificationService
         private readonly BusinessSettings $settings,
     ) {}
 
+    /**
+     * Apakah saluran aktif memakai pengiriman otomatis Cloud API (R3, WA_MODE=api).
+     */
+    public function isAutoMode(): bool
+    {
+        return $this->gateway->channel() === MessageChannel::Api;
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Tautan dan teks (tidak menulis basis data)
     // ---------------------------------------------------------------------------------------------
@@ -287,6 +295,36 @@ class NotificationService
     }
 
     /**
+     * Tombol "Coba lagi" di S6 pada mode otomatis R3 (WA_MODE=api) ketika pengiriman sebelumnya Gagal (T-504).
+     * Idempoten: bila catatan terakhir sudah Terkirim, tidak mengirim pesan ganda.
+     *
+     * @throws AuthorizationException pelaku bukan Kasir
+     * @throws BookingRuleViolation bukan mode API, pesanan bukan Selesai, atau pelanggan tidak dapat dihubungi
+     */
+    public function retryFinishedApi(Booking $booking, User $actor): MessageLog
+    {
+        $this->requireKasir($actor, 'Hanya Kasir yang dapat mengirim ulang pesan WhatsApp.');
+
+        if (! $this->isAutoMode()) {
+            throw new BookingRuleViolation('Pengiriman ulang otomatis hanya berlaku pada mode WhatsApp API.');
+        }
+
+        $current = Booking::query()->whereKey($booking->getKey())->value('stage');
+
+        if ($current !== Stage::Selesai) {
+            throw new BookingRuleViolation('Pesan selesai hanya dapat dikirim untuk pesanan berstatus Selesai.');
+        }
+
+        $log = $this->notifyFinished($booking);
+
+        if ($log === null) {
+            throw new BookingRuleViolation('Pesan tidak dapat dikirim: data pelanggan sudah dihapus atau nomor WhatsApp tidak valid.');
+        }
+
+        return $log;
+    }
+
+    /**
      * Catatan terakhir pesan $type untuk pesanan (null bila belum ada). Untuk "Terkirim 10.42" di S6.
      */
     public function latestLog(Booking $booking, MessageType $type): ?MessageLog
@@ -340,8 +378,16 @@ class NotificationService
 
             $latest = $this->latestLog($booking, $type);
 
-            if ($latest !== null && $latest->status === MessageStatus::Siap && $latest->channel === $this->gateway->channel()) {
-                return $latest;
+            if ($latest !== null && $latest->channel === $this->gateway->channel()) {
+                // R1-R2: pakai ulang draf Siap yang belum diklik Kasir.
+                if ($latest->status === MessageStatus::Siap) {
+                    return $latest;
+                }
+
+                // R3 (FR-09.2): cegah pesan ganda bila pengiriman otomatis sudah Terkirim.
+                if ($this->gateway->channel() === MessageChannel::Api && $latest->status === MessageStatus::Terkirim) {
+                    return $latest;
+                }
             }
 
             $delivery = $this->gateway->deliver($makeMessage());
